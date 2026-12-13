@@ -272,6 +272,25 @@ class OfflineModManagerTests(unittest.TestCase):
             self.assertEqual(prep["launch"]["client_revision"], "782063")
             self.assertTrue(Path(prep["launch"]["runner_script"]).is_file())
 
+    def test_language_preference_persistence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            st0 = svc.handle("get-state")["state"]
+            self.assertEqual(st0["language"], "zh-CN")
+
+            st1 = svc.handle("set-ui-prefs", {"language": "en"})["state"]
+            self.assertEqual(st1["language"], "en")
+
+            st2 = svc.handle("set-ui-prefs", {"language": "fr"})["state"]
+            self.assertEqual(st2["language"], "en")
+
+            svc2 = ModManagerService(root)
+            self.assertEqual(svc2.handle("get-state")["state"]["language"], "en")
+
+            st3 = svc2.handle("set-ui-prefs", {"language": "zh-CN"})["state"]
+            self.assertEqual(st3["language"], "zh-CN")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -165,20 +165,21 @@
     <div class="rail-scroll">
 
       <section class="rail-section">
-        <div class="rail-label">目标游戏</div>
+        <div class="rail-label" data-i18n="rail.targetGame">目标游戏</div>
 
         <div
           class="game-switcher"
           id="game-switcher"
+          data-i18n-aria="rail.switchGameAria"
           aria-label="切换目标游戏"
         ></div>
       </section>
 
       <section class="rail-section">
 
-        <div class="rail-label">工作区</div>
+        <div class="rail-label" data-i18n="rail.workspace">工作区</div>
 
-        <nav class="nav" aria-label="主导航">
+        <nav class="nav" data-i18n-aria="rail.mainNavAria" aria-label="主导航">
 
           <button
             class="nav-item"
@@ -186,7 +187,7 @@
             aria-current="page"
           >
             <svg><use href="#i-layers"/></svg>
-            <span>MOD 序列</span>
+            <span data-i18n="nav.mods">MOD 序列</span>
           </button>
 
           <button
@@ -195,7 +196,7 @@
             aria-current="false"
           >
             <svg><use href="#i-gear"/></svg>
-            <span>路径与配置</span>
+            <span data-i18n="nav.paths">路径与配置</span>
           </button>
 
           <button
@@ -204,7 +205,7 @@
             aria-current="false"
           >
             <svg><use href="#i-info"/></svg>
-            <span>适配器与关于</span>
+            <span data-i18n="nav.about">适配器与关于</span>
           </button>
 
         </nav>
@@ -213,22 +214,22 @@
 
       <section class="rail-section rail-status">
 
-        <div class="rail-label">运行状态</div>
+        <div class="rail-label" data-i18n="rail.status">运行状态</div>
 
         <div class="rail-card" id="rail-status-card">
 
           <div class="rail-row">
-            <span>当前游戏</span>
+            <span data-i18n="rail.activeGame">当前游戏</span>
             <b id="rail-game-name">—</b>
           </div>
 
           <div class="rail-row">
-            <span>客户端校验</span>
-            <b id="rail-client-state" class="dim">待配置</b>
+            <span data-i18n="rail.clientVerify">客户端校验</span>
+            <b id="rail-client-state" class="dim" data-i18n="status.pendingConfig">待配置</b>
           </div>
 
           <div class="rail-row">
-            <span>已部署文件</span>
+            <span data-i18n="rail.stagedFiles">已部署文件</span>
             <b id="rail-staged-count" class="dim">0</b>
           </div>
 
@@ -260,24 +261,40 @@
 
       <span class="chip off" id="client-chip">
         <span class="dot idle"></span>
-        <span id="client-chip-text">待检测</span>
+        <span id="client-chip-text" data-i18n="status.pendingDetect">待检测</span>
       </span>
 
       <div class="spacer"></div>
 
+      <div
+        class="segmented sm lang-switch"
+        id="topbar-lang-picker"
+        role="group"
+        data-i18n-aria="lang.aria"
+        data-i18n-title="lang.switchTip"
+        title="切换界面语言 (中文 / English)"
+        aria-label="界面语言"
+      >
+        <button type="button" data-lang="zh-CN" aria-pressed="true">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+
       <div class="profile-bar">
 
-        <span class="profile-label">配置方案</span>
+        <span class="profile-label" data-i18n="profile.label">配置方案</span>
 
         <select
           id="profile-select"
           class="select sm"
+          data-i18n-aria="profile.label"
           aria-label="配置方案"
         ></select>
 
         <button
           class="btn ghost square"
           id="btn-new-profile"
+          data-i18n-title="profile.newTip"
+          data-i18n-aria="profile.newTip"
           title="新建或另存配置方案"
           aria-label="新建或另存配置方案"
         >
@@ -287,6 +304,8 @@
         <button
           class="btn ghost square"
           id="btn-del-profile"
+          data-i18n-title="profile.delTip"
+          data-i18n-aria="profile.delTip"
           title="删除当前配置方案"
           aria-label="删除当前配置方案"
         >
@@ -306,6 +325,7 @@
       <section
         class="page"
         id="page-mods"
+        data-i18n-aria="nav.mods"
         aria-label="MOD 序列"
       >
 
@@ -330,14 +350,14 @@
                 </span>
 
                 <span id="cmd-managed-chip" class="managed-count">
-                  已部署
+                  <span data-i18n="cmd.stagedPrefix">已部署</span>
                   <b id="cmd-managed-count">0</b>
-                  项
+                  <span data-i18n="cmd.stagedSuffix">项</span>
                 </span>
 
                 <span id="launch-status-badge" class="chip off" hidden>
                   <span class="dot idle"></span>
-                  <span id="launch-status-text">未运行</span>
+                  <span id="launch-status-text" data-i18n="launch.notRunning">未运行</span>
                 </span>
 
               </div>
@@ -348,18 +368,19 @@
               class="segmented"
               id="hook-mode-picker"
               role="group"
+              data-i18n-aria="cmd.hookAria"
               aria-label="挂载模式"
               hidden
             >
-              <button data-mode="off" aria-pressed="false">
+              <button data-mode="off" aria-pressed="false" data-i18n="hook.off">
                 关闭
               </button>
 
-              <button data-mode="observe" aria-pressed="false">
+              <button data-mode="observe" aria-pressed="false" data-i18n="hook.observe">
                 观察
               </button>
 
-              <button data-mode="apply" aria-pressed="true">
+              <button data-mode="apply" aria-pressed="true" data-i18n="hook.apply">
                 精确挂载
               </button>
             </div>
@@ -372,12 +393,12 @@
 
               <button class="btn ghost" id="btn-import">
                 <svg><use href="#i-upload"/></svg>
-                导入包/文件
+                <span data-i18n="cmd.importBtn">导入包/文件</span>
               </button>
 
               <button class="btn ghost" id="btn-open-moddir">
                 <svg><use href="#i-folder"/></svg>
-                打开 MOD 目录
+                <span data-i18n="cmd.openDirBtn">打开 MOD 目录</span>
               </button>
 
             </div>
@@ -387,25 +408,26 @@
               <button
                 class="btn danger"
                 id="btn-restore"
+                data-i18n-title="cmd.restoreTip"
                 title="清理管理器已部署的 MOD 文件"
               >
                 <svg><use href="#i-reset"/></svg>
-                清空还原原装
+                <span data-i18n="cmd.restoreBtn">清空还原原装</span>
               </button>
 
               <button class="btn primary" id="btn-apply">
                 <svg><use href="#i-check"/></svg>
-                应用部署
+                <span data-i18n="cmd.applyBtn">应用部署</span>
               </button>
 
               <button class="btn primary" id="btn-launch-game" hidden>
                 <svg><use href="#i-play"/></svg>
-                启动游戏
+                <span data-i18n="cmd.launchBtn">启动游戏</span>
               </button>
 
               <button class="btn danger" id="btn-stop-game" hidden>
                 <svg><use href="#i-reset"/></svg>
-                结束本局
+                <span data-i18n="cmd.stopBtn">结束本局</span>
               </button>
 
             </div>
@@ -428,13 +450,13 @@
                 <svg><use href="#i-layers"/></svg>
               </span>
 
-              <h3>加载序列</h3>
+              <h3 data-i18n="lib.title">加载序列</h3>
 
               <span class="count-badge" id="mod-count">0</span>
 
               <div class="spacer"></div>
 
-              <span class="priority-hint">
+              <span class="priority-hint" data-i18n="lib.priorityHint">
                 从上到下 · 优先级递减
               </span>
 
@@ -450,6 +472,8 @@
                   type="search"
                   class="input"
                   id="search-input"
+                  data-i18n-placeholder="lib.searchPlaceholder"
+                  data-i18n-aria="lib.searchAria"
                   placeholder="搜索名称、包名、角色或作者"
                   aria-label="搜索 MOD"
                   autocomplete="off"
@@ -461,17 +485,18 @@
                 class="segmented sm"
                 id="status-filter"
                 role="group"
+                data-i18n-aria="lib.statusFilterAria"
                 aria-label="状态筛选"
               >
-                <button data-filter="all" aria-pressed="true">
+                <button data-filter="all" aria-pressed="true" data-i18n="filter.all">
                   全部
                 </button>
 
-                <button data-filter="enabled" aria-pressed="false">
+                <button data-filter="enabled" aria-pressed="false" data-i18n="filter.enabled">
                   已启用
                 </button>
 
-                <button data-filter="conflict" aria-pressed="false">
+                <button data-filter="conflict" aria-pressed="false" data-i18n="filter.conflict">
                   有冲突
                 </button>
               </div>
@@ -481,6 +506,7 @@
             <div
               class="category-bar"
               id="category-bar"
+              data-i18n-aria="lib.categoryAria"
               aria-label="MOD 分类"
             ></div>
 
@@ -489,6 +515,7 @@
             <div
               class="mod-list"
               id="mod-list"
+              data-i18n-aria="lib.modListAria"
               aria-label="MOD 加载顺序"
             ></div>
 
@@ -496,7 +523,7 @@
 
               <svg><use href="#i-grip"/></svg>
 
-              <span>
+              <span data-i18n="lib.dragHint">
                 拖动手柄调整顺序并自动保存，也可直接拖入文件导入。
               </span>
 
@@ -518,7 +545,7 @@
                   <svg><use href="#i-shield"/></svg>
                 </span>
 
-                <h3>冲突与覆盖</h3>
+                <h3 data-i18n="conflicts.title">冲突与覆盖</h3>
 
                 <span
                   class="count-badge warning-count"
@@ -548,6 +575,8 @@
                 <button
                   class="btn ghost square"
                   id="btn-open-lib-item"
+                  data-i18n-title="insp.openDirTip"
+                  data-i18n-aria="insp.openDirTip"
                   title="打开此 MOD 的仓库目录"
                   aria-label="打开此 MOD 的仓库目录"
                   hidden
@@ -558,6 +587,8 @@
                 <button
                   class="btn danger square"
                   id="btn-delete-mod"
+                  data-i18n-title="insp.deleteTip"
+                  data-i18n-aria="insp.deleteTip"
                   title="删除此 MOD"
                   aria-label="删除此 MOD"
                   hidden
@@ -575,11 +606,10 @@
                   <svg><use href="#i-box"/></svg>
                 </div>
 
-                <strong>尚未选择 MOD</strong>
+                <strong data-i18n="insp.emptyTitle">尚未选择 MOD</strong>
 
-                <p>
-                  从加载序列中选择一个 MOD，<br>
-                  即可查看预览与编辑信息。
+                <p data-i18n="insp.emptyDesc">
+                  从加载序列中选择一个 MOD，即可查看预览与编辑信息。
                 </p>
 
               </div>
@@ -592,6 +622,7 @@
 
                   <img
                     id="insp-preview-img"
+                    data-i18n-alt="insp.previewAlt"
                     alt="MOD 预览图"
                     draggable="false"
                     hidden
@@ -602,7 +633,7 @@
                     id="insp-preview-empty"
                   >
                     <svg><use href="#i-image"/></svg>
-                    <span id="insp-preview-message">暂无预览图</span>
+                    <span id="insp-preview-message" data-i18n="insp.noPreview">暂无预览图</span>
                   </div>
 
                   <button
@@ -610,7 +641,7 @@
                     id="btn-set-preview"
                   >
                     <svg><use href="#i-image"/></svg>
-                    更换预览图
+                    <span data-i18n="insp.changePreview">更换预览图</span>
                   </button>
 
                 </div>
@@ -618,7 +649,7 @@
                 <div class="form-grid">
 
                   <label class="field">
-                    <span>显示名称</span>
+                    <span data-i18n="field.displayName">显示名称</span>
                     <input
                       type="text"
                       class="input"
@@ -628,22 +659,23 @@
                   </label>
 
                   <label class="field">
-                    <span>分类</span>
+                    <span data-i18n="field.category">分类</span>
                     <select class="select" id="insp-category"></select>
                   </label>
 
                   <label class="field">
-                    <span>作者</span>
+                    <span data-i18n="field.author">作者</span>
                     <input
                       type="text"
                       class="input"
                       id="insp-author"
+                      data-i18n-placeholder="field.authorPlaceholder"
                       placeholder="未填写"
                     >
                   </label>
 
                   <label class="field">
-                    <span>版本</span>
+                    <span data-i18n="field.version">版本</span>
                     <input
                       type="text"
                       class="input"
@@ -653,21 +685,23 @@
                   </label>
 
                   <label class="field">
-                    <span>目标角色</span>
+                    <span data-i18n="field.targetChar">目标角色</span>
                     <input
                       type="text"
                       class="input"
                       id="insp-char"
+                      data-i18n-placeholder="field.charPlaceholder"
                       placeholder="如：蕾雯"
                     >
                   </label>
 
                   <label class="field">
-                    <span>目标槽位</span>
+                    <span data-i18n="field.targetSlot">目标槽位</span>
                     <input
                       type="text"
                       class="input"
                       id="insp-slot"
+                      data-i18n-placeholder="field.slotPlaceholder"
                       placeholder="如：056"
                     >
                   </label>
@@ -675,11 +709,12 @@
                 </div>
 
                 <label class="field">
-                  <span>简介与备注</span>
+                  <span data-i18n="field.notes">简介与备注</span>
                   <textarea
                     id="insp-notes"
                     class="textarea"
                     rows="2"
+                    data-i18n-placeholder="field.notesPlaceholder"
                     placeholder="记录安装说明、适配版本或其他备注…"
                   ></textarea>
                 </label>
@@ -693,7 +728,7 @@
 
                   <button class="btn primary sm" id="btn-save-mod">
                     <svg><use href="#i-save"/></svg>
-                    保存信息
+                    <span data-i18n="insp.saveBtn">保存信息</span>
                   </button>
 
                 </div>
@@ -704,7 +739,7 @@
 
                     <svg><use href="#i-file"/></svg>
 
-                    <span>文件与 SHA256 校验</span>
+                    <span data-i18n="insp.filesHeading">文件与 SHA256 校验</span>
 
                     <span class="count-badge" id="insp-file-count">
                       0
@@ -737,6 +772,7 @@
       <section
         class="page settings-page"
         id="page-paths"
+        data-i18n-aria="nav.paths"
         aria-label="路径与配置"
         hidden
       >
@@ -758,13 +794,13 @@
             <div class="path-item">
 
               <div class="setting-copy">
-                <div class="label">游戏主程序</div>
+                <div class="label" data-i18n="cfg.exeLabel">游戏主程序</div>
                 <div class="mono path sub" id="cfg-exe-path">
                   未选择
                 </div>
               </div>
 
-              <button class="btn ghost sm" id="btn-pick-exe">
+              <button class="btn ghost sm" id="btn-pick-exe" data-i18n="cfg.pickExe">
                 选择主程序
               </button>
 
@@ -773,7 +809,7 @@
             <div class="path-item">
 
               <div class="setting-copy">
-                <div class="label">MOD 部署目录</div>
+                <div class="label" data-i18n="cfg.targetLabel">MOD 部署目录</div>
                 <div class="mono path sub" id="cfg-target-path">
                   未配置
                 </div>
@@ -781,13 +817,13 @@
 
               <div class="flex wrap">
 
-                <button class="btn ghost sm" id="btn-pick-target">
+                <button class="btn ghost sm" id="btn-pick-target" data-i18n="cfg.pickDir">
                   选择目录
                 </button>
 
                 <button class="btn ghost sm" id="btn-open-target">
                   <svg><use href="#i-folder"/></svg>
-                  打开
+                  <span data-i18n="cfg.openDir">打开</span>
                 </button>
 
               </div>
@@ -797,11 +833,11 @@
             <div class="path-item">
 
               <div class="setting-copy">
-                <div class="label">本地 MOD 仓库</div>
+                <div class="label" data-i18n="cfg.libLabel">本地 MOD 仓库</div>
                 <div class="mono path sub" id="cfg-lib-path">—</div>
               </div>
 
-              <button class="btn ghost sm" id="btn-open-lib">
+              <button class="btn ghost sm" id="btn-open-lib" data-i18n="cfg.openLib">
                 打开仓库
               </button>
 
@@ -810,13 +846,13 @@
             <div class="path-item" id="cfg-launch-entry-row">
 
               <div class="setting-copy">
-                <div class="label">隔离启动入口（可选，用于一键挂载启动）</div>
+                <div class="label" data-i18n="cfg.launchEntryLabel">隔离启动入口（可选，用于一键挂载启动）</div>
                 <div class="mono path sub" id="cfg-launch-entry">
                   未配置
                 </div>
               </div>
 
-              <button class="btn ghost sm" id="btn-pick-launch-entry">
+              <button class="btn ghost sm" id="btn-pick-launch-entry" data-i18n="cfg.pickEntry">
                 选择入口
               </button>
 
@@ -828,9 +864,9 @@
 
             <div class="setting-copy">
 
-              <div class="t">部署文件优先级前缀</div>
+              <div class="t" data-i18n="cfg.orderPrefixTitle">部署文件优先级前缀</div>
 
-              <div class="d">
+              <div class="d" data-i18n-html="cfg.orderPrefixDesc">
                 根据加载顺序添加
                 <code>999_</code> 至 <code>001_</code>
                 前缀，适用于按文件名排序加载的游戏。
@@ -842,6 +878,7 @@
               class="switch"
               id="sw-order-prefix"
               role="switch"
+              data-i18n-aria="cfg.orderPrefixTitle"
               aria-label="部署文件优先级前缀"
               aria-checked="false"
             ></button>
@@ -858,28 +895,54 @@
               <svg><use href="#i-palette"/></svg>
             </span>
 
-            <h3>外观与缩放</h3>
+            <h3 data-i18n="cfg.appearanceTitle">外观与缩放</h3>
 
           </div>
 
           <div class="row-item">
 
             <div class="setting-copy">
-              <div class="t">界面主题</div>
-              <div class="d">选择适合当前环境的界面配色。</div>
+              <div class="t" data-i18n="cfg.langTitle">界面语言 / Language</div>
+              <div class="d" data-i18n="cfg.langDesc">切换简体中文或 English 界面，右上角也可随时一键切换。</div>
+            </div>
+
+            <div
+              class="segmented"
+              id="lang-picker"
+              role="group"
+              data-i18n-aria="lang.aria"
+              aria-label="界面语言"
+            >
+              <button type="button" data-lang="zh-CN" aria-pressed="true">
+                简体中文
+              </button>
+
+              <button type="button" data-lang="en" aria-pressed="false">
+                English
+              </button>
+            </div>
+
+          </div>
+
+          <div class="row-item">
+
+            <div class="setting-copy">
+              <div class="t" data-i18n="cfg.themeTitle">界面主题</div>
+              <div class="d" data-i18n="cfg.themeDesc">选择适合当前环境的界面配色。</div>
             </div>
 
             <div
               class="segmented"
               id="theme-picker"
               role="group"
+              data-i18n-aria="cfg.themeTitle"
               aria-label="界面主题"
             >
-              <button data-theme="dark" aria-pressed="true">
+              <button data-theme="dark" aria-pressed="true" data-i18n="cfg.themeDark">
                 深色
               </button>
 
-              <button data-theme="light" aria-pressed="false">
+              <button data-theme="light" aria-pressed="false" data-i18n="cfg.themeLight">
                 浅色
               </button>
             </div>
@@ -889,14 +952,15 @@
           <div class="row-item">
 
             <div class="setting-copy">
-              <div class="t">界面缩放</div>
-              <div class="d">调整文字、控件与整体布局大小。</div>
+              <div class="t" data-i18n="cfg.zoomTitle">界面缩放</div>
+              <div class="d" data-i18n="cfg.zoomDesc">调整文字、控件与整体布局大小。</div>
             </div>
 
             <div
               class="segmented"
               id="zoom-picker"
               role="group"
+              data-i18n-aria="cfg.zoomTitle"
               aria-label="界面缩放"
             >
               <button data-zoom="0.85" aria-pressed="false">85%</button>
@@ -918,6 +982,7 @@
       <section
         class="page settings-page"
         id="page-about"
+        data-i18n-aria="nav.about"
         aria-label="适配器与关于"
         hidden
       >
@@ -932,7 +997,7 @@
 
             <div>
               <h3>Offline MOD Manager</h3>
-              <p class="dim">狗屁王</p>
+              <p class="dim" data-i18n="about.author">狗屁王</p>
             </div>
 
           </div>
@@ -945,7 +1010,7 @@
               <svg><use href="#i-monitor"/></svg>
             </span>
 
-            <h3>游戏适配器</h3>
+            <h3 data-i18n="about.adaptersTitle">游戏适配器</h3>
 
           </div>
 
@@ -963,7 +1028,7 @@
 
       <span class="dot idle" id="footer-dot"></span>
 
-      <span class="ellipsis" id="footer-status">就绪</span>
+      <span class="ellipsis" id="footer-status" data-i18n="status.ready">就绪</span>
 
       <span class="status-separator"></span>
 
@@ -991,9 +1056,9 @@
       <svg><use href="#i-upload"/></svg>
     </div>
 
-    <h3>释放以导入 MOD</h3>
+    <h3 data-i18n="drop.title">释放以导入 MOD</h3>
 
-    <p>
+    <p data-i18n="drop.desc">
       支持 ZIP、RAR、7Z、文件夹及完整三件套文件
     </p>
 
@@ -1022,11 +1087,11 @@
         <svg><use href="#i-upload"/></svg>
       </span>
 
-      <h3 id="import-title">确认导入 MOD</h3>
+      <h3 id="import-title" data-i18n="import.title">确认导入 MOD</h3>
 
       <div class="spacer"></div>
 
-      <button class="btn ghost sm" id="btn-import-cancel">
+      <button class="btn ghost sm" id="btn-import-cancel" data-i18n="common.cancel">
         取消
       </button>
 
@@ -1036,13 +1101,13 @@
 
     <div class="row-end">
 
-      <button class="btn ghost" id="btn-import-close">
+      <button class="btn ghost" id="btn-import-close" data-i18n="import.discard">
         放弃
       </button>
 
       <button class="btn primary" id="btn-import-commit">
         <svg><use href="#i-check"/></svg>
-        确认入库
+        <span data-i18n="import.commit">确认入库</span>
       </button>
 
     </div>
@@ -1066,12 +1131,13 @@
 
   <div class="modal-card sm">
 
-    <h3 id="prompt-title">新建</h3>
+    <h3 id="prompt-title" data-i18n="prompt.defaultTitle">新建</h3>
 
     <input
       type="text"
       id="prompt-input"
       class="input"
+      data-i18n-placeholder="prompt.defaultPlaceholder"
       placeholder="请输入名称…"
       aria-labelledby="prompt-title"
       autocomplete="off"
@@ -1079,11 +1145,11 @@
 
     <div class="row-end">
 
-      <button class="btn ghost" id="btn-prompt-cancel">
+      <button class="btn ghost" id="btn-prompt-cancel" data-i18n="common.cancel">
         取消
       </button>
 
-      <button class="btn primary" id="btn-prompt-ok">
+      <button class="btn primary" id="btn-prompt-ok" data-i18n="common.confirm">
         确定
       </button>
 

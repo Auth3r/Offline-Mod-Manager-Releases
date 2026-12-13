@@ -55,12 +55,15 @@ class ManagerConfigStore:
                 "active_game_id": first_game,
                 "theme": "dark",
                 "zoom": 1.0,
+                "language": "zh-CN",
                 "per_game": {gid: self.default_game_state(gid) for gid in self.games},
             }
             self.save(cfg)
             return cfg
         ensure_no_symlink(self.config_path, "manager-config.json")
         cfg = read_json(self.config_path)
+        if cfg.get("language") not in ("zh-CN", "en"):
+            cfg["language"] = "zh-CN"
         per_game = cfg.setdefault("per_game", {})
         for gid in self.games:
             defaults = self.default_game_state(gid)

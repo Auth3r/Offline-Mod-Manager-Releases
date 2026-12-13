@@ -54,6 +54,16 @@ namespace OfflineModManager
             Shown += async delegate { await InitializeUiAsync(); };
         }
 
+        private bool IsEnglish()
+        {
+            return latestState != null && latestState.ContainsKey("language") && Equals(latestState["language"], "en");
+        }
+
+        private string L(string zh, string en)
+        {
+            return IsEnglish() ? en : zh;
+        }
+
         private void OnLaunchStatusChanged(object sender, LaunchStatusEventArgs e)
         {
             if (IsDisposed || !IsHandleCreated) return;
@@ -67,12 +77,12 @@ namespace OfflineModManager
                     string t = Convert.ToString(tObj ?? "");
                     if (t == "launch-error")
                     {
-                        string msg = Convert.ToString(e.Data.ContainsKey("message") ? e.Data["message"] : "启动失败");
+                        string msg = Convert.ToString(e.Data.ContainsKey("message") ? e.Data["message"] : L("启动失败", "Launch failed"));
                         webView.Send(new { type = "toast", error = true, message = msg });
                     }
                     else if (t == "stop-requested")
                     {
-                        webView.Send(new { type = "toast", error = false, message = "正在请求游戏并收束本局进程树…" });
+                        webView.Send(new { type = "toast", error = false, message = L("正在结束游戏并收束本局进程树…", "Stopping game and cleaning up session process tree…") });
                     }
                 }));
             }
@@ -199,9 +209,11 @@ namespace OfflineModManager
                 {
                     using (var dlg = new OpenFileDialog())
                     {
-                        dlg.Title = "选择 MOD 压缩包或文件（支持多选）";
+                        dlg.Title = L("选择 MOD 压缩包或文件（支持多选）", "Select MOD Archives or Files (Multi-select)");
                         dlg.Multiselect = true;
-                        dlg.Filter = "MOD 压缩包或文件 (*.zip;*.rar;*.7z;*.pak;*.utoc;*.ucas)|*.zip;*.rar;*.7z;*.pak;*.utoc;*.ucas|所有文件 (*.*)|*.*";
+                        dlg.Filter = L(
+                            "MOD 压缩包或文件 (*.zip;*.rar;*.7z;*.pak;*.utoc;*.ucas)|*.zip;*.rar;*.7z;*.pak;*.utoc;*.ucas|所有文件 (*.*)|*.*",
+                            "MOD Archives or Files (*.zip;*.rar;*.7z;*.pak;*.utoc;*.ucas)|*.zip;*.rar;*.7z;*.pak;*.utoc;*.ucas|All Files (*.*)|*.*");
                         if (dlg.ShowDialog(this) != DialogResult.OK || dlg.FileNames.Length == 0) return;
                         var resp = await bridge.CallAsync("inspect-import", new Dictionary<string, object> { { "paths", dlg.FileNames } });
                         if (Equals(resp["ok"], false))
@@ -218,11 +230,11 @@ namespace OfflineModManager
                 {
                     using (var dlg = new OpenFileDialog())
                     {
-                        dlg.Title = "选择游戏主程序可执行文件";
-                        dlg.Filter = "可执行程序 (*.exe)|*.exe";
+                        dlg.Title = L("选择游戏主程序可执行文件", "Select Game Executable");
+                        dlg.Filter = L("可执行程序 (*.exe)|*.exe", "Executable (*.exe)|*.exe");
                         if (dlg.ShowDialog(this) != DialogResult.OK) return;
                         var resp = await bridge.CallAsync("set-game-paths", new Dictionary<string, object> { { "game_exe", dlg.FileName } });
-                        PushStateResponse(resp, "已更新游戏主程序路径");
+                        PushStateResponse(resp, L("已更新游戏主程序路径", "Game executable updated"));
                     }
                     return;
                 }
@@ -231,10 +243,12 @@ namespace OfflineModManager
                 {
                     using (var dlg = new FolderBrowserDialog())
                     {
-                        dlg.Description = "选择目标 MOD 部署目录（如 UserDir\\Saved\\Paks 或 Mods）";
+                        dlg.Description = L(
+                            "选择目标 MOD 部署目录（如 UserDir\\Saved\\Paks 或 Mods）",
+                            "Select target MOD deploy directory (e.g. UserDir\\Saved\\Paks or Mods)");
                         if (dlg.ShowDialog(this) != DialogResult.OK) return;
                         var resp = await bridge.CallAsync("set-game-paths", new Dictionary<string, object> { { "target_mod_dir", dlg.SelectedPath } });
-                        PushStateResponse(resp, "已更新目标 MOD 目录");
+                        PushStateResponse(resp, L("已更新目标 MOD 目录", "Target MOD directory updated"));
                     }
                     return;
                 }
@@ -243,10 +257,12 @@ namespace OfflineModManager
                 {
                     using (var dlg = new FolderBrowserDialog())
                     {
-                        dlg.Description = "选择独立启动器入口目录（须包含 offline_entry.py 与 runtime\\python.exe）";
+                        dlg.Description = L(
+                            "选择独立启动器入口目录（须包含 offline_entry.py 与 runtime\\python.exe）",
+                            "Select isolated launcher entry directory (must contain offline_entry.py and runtime\\python.exe)");
                         if (dlg.ShowDialog(this) != DialogResult.OK) return;
                         var resp = await bridge.CallAsync("set-game-paths", new Dictionary<string, object> { { "launch_entry_dir", dlg.SelectedPath } });
-                        PushStateResponse(resp, "已更新启动入口目录");
+                        PushStateResponse(resp, L("已更新启动入口目录", "Launch entry directory updated"));
                     }
                     return;
                 }
@@ -255,7 +271,7 @@ namespace OfflineModManager
                 {
                     if (launchCoordinator.IsRunning)
                     {
-                        webView.Send(new { type = "toast", error = true, message = "当前已有游戏正在运行，请勿并发启动" });
+                        webView.Send(new { type = "toast", error = true, message = L("当前已有游戏正在运行，请勿并发启动", "A game session is already running") });
                         return;
                     }
                     var applyResp = await bridge.CallAsync("apply-mods", null);
@@ -274,7 +290,7 @@ namespace OfflineModManager
                     var launchCfg = prepResp.ContainsKey("launch") ? prepResp["launch"] as Dictionary<string, object> : null;
                     if (launchCfg == null)
                     {
-                        webView.Send(new { type = "toast", error = true, message = "启动预检返回格式异常" });
+                        webView.Send(new { type = "toast", error = true, message = L("启动预检返回格式异常", "Unexpected launch preflight response") });
                         return;
                     }
                     string runId = "omm-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
@@ -287,7 +303,7 @@ namespace OfflineModManager
                         Convert.ToString(launchCfg["observer_js"]),
                         runId,
                         0);
-                    webView.Send(new { type = "toast", error = false, message = "正在拉起游戏并注入挂载勾子…" });
+                    webView.Send(new { type = "toast", error = false, message = L("正在拉起游戏并注入挂载勾子…", "Launching game and injecting mount hooks…") });
                     return;
                 }
 
@@ -306,12 +322,14 @@ namespace OfflineModManager
                 {
                     using (var dlg = new OpenFileDialog())
                     {
-                        dlg.Title = "选择 MOD 预览图片";
-                        dlg.Filter = "图片文件 (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp";
+                        dlg.Title = L("选择 MOD 预览图片", "Select MOD Preview Image");
+                        dlg.Filter = L(
+                            "图片文件 (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp",
+                            "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp");
                         if (dlg.ShowDialog(this) != DialogResult.OK) return;
                         payload["preview_source"] = dlg.FileName;
                         var resp = await bridge.CallAsync("update-mod", payload);
-                        PushStateResponse(resp, "已更新预览图");
+                        PushStateResponse(resp, L("已更新预览图", "Preview image updated"));
                     }
                     return;
                 }
@@ -324,25 +342,29 @@ namespace OfflineModManager
 
                 if (action == "restore-clean")
                 {
-                    if (MessageBox.Show(this, "确定清空当前游戏部署目录中由管理器放置的 MOD 文件并还原纯净状态？\n（仅删除托管清单登记的文件，绝不触及原版或未托管文件）",
-                        "确认还原纯净原装", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    if (MessageBox.Show(this,
+                        L("确定清空当前游戏部署目录中由管理器放置的 MOD 文件并还原纯净状态？\n（仅删除托管清单登记的文件，绝不触及原版或未托管文件）",
+                          "Clear all manager-deployed MOD files in the target directory and restore clean state?\n(Only files tracked in the managed manifest are removed; vanilla and unmanaged files remain untouched.)"),
+                        L("确认还原纯净原装", "Confirm Clean Restore"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                         return;
                 }
 
                 if (action == "delete-mod")
                 {
-                    if (MessageBox.Show(this, "确定从本地 MOD 仓库删除该 MOD？此操作不可撤销。",
-                        "确认删除 MOD", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    if (MessageBox.Show(this,
+                        L("确定从本地 MOD 仓库删除该 MOD？此操作不可撤销。",
+                          "Delete this MOD from the local library? This cannot be undone."),
+                        L("确认删除 MOD", "Confirm Delete MOD"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                         return;
                 }
 
                 var result = await bridge.CallAsync(action, payload);
                 string toastText = null;
-                if (action == "apply-mods") toastText = "已按当前优先顺序完成部署";
-                else if (action == "restore-clean") toastText = "已清空托管 MOD 并还原纯净状态";
-                else if (action == "commit-import") toastText = "MOD 已导入本地仓库";
-                else if (action == "update-mod") toastText = "已保存 MOD 信息";
-                else if (action == "delete-mod") toastText = "已删除 MOD";
+                if (action == "apply-mods") toastText = L("已按当前优先顺序完成部署", "Deployed active load order");
+                else if (action == "restore-clean") toastText = L("已清空托管 MOD 并还原纯净状态", "Cleared managed MODs and restored clean state");
+                else if (action == "commit-import") toastText = L("MOD 已导入本地仓库", "MOD imported to library");
+                else if (action == "update-mod") toastText = L("已保存 MOD 信息", "MOD metadata saved");
+                else if (action == "delete-mod") toastText = L("已删除 MOD", "MOD deleted");
                 PushStateResponse(result, toastText);
             }
             catch (Exception ex)

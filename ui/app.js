@@ -1,7 +1,370 @@
 'use strict';
 (() => {
+  const STORAGE_LANG_KEY = 'omm.language';
+
+  function readStoredLanguage() {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_LANG_KEY);
+      if (saved === 'en' || saved === 'zh-CN') return saved;
+    } catch (_) {
+      // Ignore storage failures
+    }
+    return 'zh-CN';
+  }
+
+  function writeStoredLanguage(lang) {
+    try {
+      window.localStorage.setItem(STORAGE_LANG_KEY, lang);
+    } catch (_) {
+      // Ignore storage failures
+    }
+  }
+
+  const I18N = {
+    'zh-CN': {
+      'lang.aria': '界面语言',
+      'lang.switchTip': '切换界面语言 (中文 / English)',
+      'rail.targetGame': '目标游戏',
+      'rail.switchGameAria': '切换目标游戏',
+      'rail.workspace': '工作区',
+      'rail.mainNavAria': '主导航',
+      'rail.status': '运行状态',
+      'rail.activeGame': '当前游戏',
+      'rail.clientVerify': '客户端校验',
+      'rail.stagedFiles': '已部署文件',
+      'nav.mods': 'MOD 序列',
+      'nav.paths': '路径与配置',
+      'nav.about': '适配器与关于',
+      'status.pendingDetect': '待检测',
+      'status.pendingConfig': '待配置',
+      'status.ready': '就绪',
+      'status.verified': '已校验',
+      'status.error': '异常',
+      'status.pathReady': '路径就绪',
+      'status.verifyFailed': '校验未通过',
+      'status.noExe': '未配置主程序',
+      'status.hookReady': '{rev} · {count} Hook 就绪',
+      'profile.label': '配置方案',
+      'profile.defaultName': '默认配置',
+      'profile.newTip': '新建或另存配置方案',
+      'profile.delTip': '删除当前配置方案',
+      'profile.promptTitle': '新建 / 另存配置方案',
+      'profile.promptPlaceholder': '例如：蕾雯测试套 / 纯净对比',
+      'cmd.noTargetDir': '未配置部署目录',
+      'cmd.stagedPrefix': '已部署',
+      'cmd.stagedSuffix': '项',
+      'cmd.hookAria': '挂载模式',
+      'hook.off': '关闭',
+      'hook.observe': '观察',
+      'hook.apply': '精确挂载',
+      'cmd.importBtn': '导入包/文件',
+      'cmd.openDirBtn': '打开 MOD 目录',
+      'cmd.restoreBtn': '清空还原原装',
+      'cmd.restoreTip': '清理管理器已部署的 MOD 文件',
+      'cmd.applyBtn': '应用部署',
+      'cmd.launchBtn': '启动游戏',
+      'cmd.stopBtn': '结束本局',
+      'lib.title': '加载序列',
+      'lib.priorityHint': '从上到下 · 优先级递减',
+      'lib.searchPlaceholder': '搜索名称、包名、角色或作者',
+      'lib.searchAria': '搜索 MOD',
+      'lib.statusFilterAria': '状态筛选',
+      'lib.categoryAria': 'MOD 分类',
+      'lib.modListAria': 'MOD 加载顺序',
+      'lib.dragHint': '拖动手柄调整顺序并自动保存，也可直接拖入文件导入。',
+      'filter.all': '全部',
+      'filter.enabled': '已启用',
+      'filter.conflict': '有冲突',
+      'cat.all': '全部',
+      'cat.newBtn': '+ 新建分类',
+      'cat.promptTitle': '新建分类标签',
+      'cat.promptPlaceholder': '输入分类名，如：特效 / 语音',
+      'empty.noMatchTitle': '没有匹配的 MOD',
+      'empty.noMatchDesc': '尝试更换搜索关键词、分类或启用状态。',
+      'empty.clearFilter': '清除筛选',
+      'empty.repoTitle': 'MOD 仓库为空',
+      'empty.repoDesc': '将 ZIP、RAR、7Z 压缩包、文件夹或完整三件套拖入窗口，即可开始导入。',
+      'empty.importAction': '导入 MOD',
+      'mod.dragTip': '按住拖动调整加载优先级',
+      'mod.toggleTip': '启用或停用',
+      'mod.enabled': '已启用',
+      'mod.disabled': '未启用',
+      'mod.enableAction': '启用',
+      'mod.disableAction': '停用',
+      'mod.badgeConflict': '冲突',
+      'mod.badgeOverride': '覆盖',
+      'mod.hashOk': 'SHA256 核验通过',
+      'mod.hashErr': '文件异常',
+      'conflicts.title': '冲突与覆盖',
+      'conflicts.prefixBlock': '阻塞 · ',
+      'conflicts.prefixWarn': '覆盖 · ',
+      'insp.titleDefault': 'MOD 详情',
+      'insp.openDirTip': '打开此 MOD 的仓库目录',
+      'insp.deleteTip': '删除此 MOD',
+      'insp.emptyTitle': '尚未选择 MOD',
+      'insp.emptyDesc': '从加载序列中选择一个 MOD，即可查看预览与编辑信息。',
+      'insp.previewAlt': 'MOD 预览图',
+      'insp.previewAltNamed': '{name} 预览图',
+      'insp.noPreview': '暂无预览图',
+      'insp.loadingPreview': '正在载入预览图…',
+      'insp.badPreview': '预览图不可用',
+      'insp.changePreview': '更换预览图',
+      'insp.saveBtn': '保存信息',
+      'insp.filesHeading': '文件与 SHA256 校验',
+      'insp.noHash': '未提供哈希',
+      'field.displayName': '显示名称',
+      'field.category': '分类',
+      'field.author': '作者',
+      'field.authorPlaceholder': '未填写',
+      'field.version': '版本',
+      'field.targetChar': '目标角色',
+      'field.charPlaceholder': '如：蕾雯',
+      'field.targetSlot': '目标槽位',
+      'field.slotPlaceholder': '如：056',
+      'field.notes': '简介与备注',
+      'field.notesShort': '简介',
+      'field.notesPlaceholder': '记录安装说明、适配版本或其他备注…',
+      'field.optCharPlaceholder': '可选，如：蕾雯',
+      'field.optSlotPlaceholder': '可选，如：056',
+      'cfg.gameHeading': '{game} 路径与部署设置',
+      'cfg.exeLabel': '游戏主程序',
+      'cfg.pickExe': '选择主程序',
+      'cfg.targetLabel': 'MOD 部署目录',
+      'cfg.pickDir': '选择目录',
+      'cfg.openDir': '打开',
+      'cfg.libLabel': '本地 MOD 仓库',
+      'cfg.openLib': '打开仓库',
+      'cfg.launchEntryLabel': '隔离启动入口（可选，用于一键挂载启动）',
+      'cfg.pickEntry': '选择入口',
+      'cfg.orderPrefixTitle': '部署文件优先级前缀',
+      'cfg.orderPrefixDesc': '根据加载顺序添加 <code>999_</code> 至 <code>001_</code> 前缀，适用于按文件名排序加载的游戏。',
+      'cfg.appearanceTitle': '外观与缩放',
+      'cfg.langTitle': '界面语言 / Language',
+      'cfg.langDesc': '切换简体中文或 English 界面，右上角也可随时一键切换。',
+      'cfg.themeTitle': '界面主题',
+      'cfg.themeDesc': '选择适合当前环境的界面配色。',
+      'cfg.themeDark': '深色',
+      'cfg.themeLight': '浅色',
+      'cfg.zoomTitle': '界面缩放',
+      'cfg.zoomDesc': '调整文字、控件与整体布局大小。',
+      'cfg.unselected': '未选择',
+      'cfg.unconfigured': '未配置',
+      'about.author': '狗屁王',
+      'about.adaptersTitle': '游戏适配器',
+      'drop.title': '释放以导入 MOD',
+      'drop.desc': '支持 ZIP、RAR、7Z、文件夹及完整三件套文件',
+      'import.title': '确认导入 MOD',
+      'import.discard': '放弃',
+      'import.commit': '确认入库',
+      'import.manifest': '自带清单',
+      'import.auto': '自动识别',
+      'prompt.defaultTitle': '新建',
+      'prompt.defaultPlaceholder': '请输入名称…',
+      'common.cancel': '取消',
+      'common.confirm': '确定',
+      'common.unknownGame': '未知游戏',
+      'common.noGameSelected': '未选择游戏',
+      'launch.notRunning': '未运行',
+      'launch.starting': '启动中…',
+      'launch.hostStarted': '宿主已拉起 PID {pid}',
+      'launch.gameStarted': '游戏运行中 PID {pid}',
+      'launch.observerReady': '10/10 Hook 已注入，等待游戏读包',
+      'launch.mountAccepted': '已放行挂载: {modId}',
+      'launch.stopping': '正在结束本局…',
+      'launch.failed': '启动失败',
+      'launch.exited': '已退出 (码 {code})',
+      'toast.useImportBtn': '请使用“导入包/文件”按钮选择文件',
+    },
+    en: {
+      'lang.aria': 'Language',
+      'lang.switchTip': 'Switch UI Language (中文 / English)',
+      'rail.targetGame': 'Target Game',
+      'rail.switchGameAria': 'Switch target game',
+      'rail.workspace': 'Workspace',
+      'rail.mainNavAria': 'Primary navigation',
+      'rail.status': 'Status',
+      'rail.activeGame': 'Active Game',
+      'rail.clientVerify': 'Client Check',
+      'rail.stagedFiles': 'Staged Files',
+      'nav.mods': 'MOD Order',
+      'nav.paths': 'Paths & Config',
+      'nav.about': 'Adapters & About',
+      'status.pendingDetect': 'Pending Check',
+      'status.pendingConfig': 'Unconfigured',
+      'status.ready': 'Ready',
+      'status.verified': 'Verified',
+      'status.error': 'Error',
+      'status.pathReady': 'Path ready',
+      'status.verifyFailed': 'Verification failed',
+      'status.noExe': 'Executable not configured',
+      'status.hookReady': '{rev} · {count} Hooks Ready',
+      'profile.label': 'Profile',
+      'profile.defaultName': 'Default',
+      'profile.newTip': 'Create or save new profile',
+      'profile.delTip': 'Delete current profile',
+      'profile.promptTitle': 'Create / Save Profile',
+      'profile.promptPlaceholder': 'e.g. Bunny Fix / Vanilla Baseline',
+      'cmd.noTargetDir': 'Deploy directory not set',
+      'cmd.stagedPrefix': 'Staged',
+      'cmd.stagedSuffix': 'items',
+      'cmd.hookAria': 'Hook Mode',
+      'hook.off': 'Off',
+      'hook.observe': 'Observe',
+      'hook.apply': 'Mount Hook',
+      'cmd.importBtn': 'Import Pack / Files',
+      'cmd.openDirBtn': 'Open MOD Dir',
+      'cmd.restoreBtn': 'Restore Clean',
+      'cmd.restoreTip': 'Remove manager-deployed MOD files',
+      'cmd.applyBtn': 'Apply & Deploy',
+      'cmd.launchBtn': 'Launch Game',
+      'cmd.stopBtn': 'Stop Session',
+      'lib.title': 'Load Order',
+      'lib.priorityHint': 'Top to Bottom · Higher Priority First',
+      'lib.searchPlaceholder': 'Search name, package, character, or author',
+      'lib.searchAria': 'Search MODs',
+      'lib.statusFilterAria': 'Status filter',
+      'lib.categoryAria': 'MOD categories',
+      'lib.modListAria': 'MOD load order',
+      'lib.dragHint': 'Drag handles to reorder and auto-save, or drop files anywhere to import.',
+      'filter.all': 'All',
+      'filter.enabled': 'Enabled',
+      'filter.conflict': 'Conflicts',
+      'cat.all': 'All',
+      'cat.newBtn': '+ New Category',
+      'cat.promptTitle': 'New Category Tag',
+      'cat.promptPlaceholder': 'Enter category name, e.g. VFX / Audio',
+      'empty.noMatchTitle': 'No Matching MODs',
+      'empty.noMatchDesc': 'Try changing your search query, category, or status filter.',
+      'empty.clearFilter': 'Clear Filters',
+      'empty.repoTitle': 'MOD Library Is Empty',
+      'empty.repoDesc': 'Drop a ZIP, RAR, 7Z archive, folder, or .pak/.utoc/.ucas set to import.',
+      'empty.importAction': 'Import MOD',
+      'mod.dragTip': 'Drag to reorder load priority',
+      'mod.toggleTip': 'Enable or disable',
+      'mod.enabled': 'Enabled',
+      'mod.disabled': 'Disabled',
+      'mod.enableAction': 'Enable',
+      'mod.disableAction': 'Disable',
+      'mod.badgeConflict': 'Conflict',
+      'mod.badgeOverride': 'Override',
+      'mod.hashOk': 'SHA256 verified',
+      'mod.hashErr': 'File check failed',
+      'conflicts.title': 'Conflicts & Overrides',
+      'conflicts.prefixBlock': 'Blocking · ',
+      'conflicts.prefixWarn': 'Override · ',
+      'insp.titleDefault': 'MOD Details',
+      'insp.openDirTip': 'Open this MOD folder in library',
+      'insp.deleteTip': 'Delete this MOD',
+      'insp.emptyTitle': 'No MOD Selected',
+      'insp.emptyDesc': 'Select a MOD from the load order to preview and edit metadata.',
+      'insp.previewAlt': 'MOD Preview',
+      'insp.previewAltNamed': '{name} Preview',
+      'insp.noPreview': 'No preview image',
+      'insp.loadingPreview': 'Loading preview…',
+      'insp.badPreview': 'Preview unavailable',
+      'insp.changePreview': 'Change Preview',
+      'insp.saveBtn': 'Save Metadata',
+      'insp.filesHeading': 'Files & SHA256 Checksums',
+      'insp.noHash': 'No hash',
+      'field.displayName': 'Display Name',
+      'field.category': 'Category',
+      'field.author': 'Author',
+      'field.authorPlaceholder': 'Unspecified',
+      'field.version': 'Version',
+      'field.targetChar': 'Character',
+      'field.charPlaceholder': 'e.g. Serena',
+      'field.targetSlot': 'Target Slot',
+      'field.slotPlaceholder': 'e.g. 056',
+      'field.notes': 'Description & Notes',
+      'field.notesShort': 'Notes',
+      'field.notesPlaceholder': 'Install notes, supported client builds, or comments…',
+      'field.optCharPlaceholder': 'Optional, e.g. Serena',
+      'field.optSlotPlaceholder': 'Optional, e.g. 056',
+      'cfg.gameHeading': '{game} Paths & Deployment',
+      'cfg.exeLabel': 'Game Executable',
+      'cfg.pickExe': 'Select Executable',
+      'cfg.targetLabel': 'MOD Deploy Directory',
+      'cfg.pickDir': 'Select Folder',
+      'cfg.openDir': 'Open',
+      'cfg.libLabel': 'Local MOD Library',
+      'cfg.openLib': 'Open Library',
+      'cfg.launchEntryLabel': 'Isolated Launch Entry (Optional, for one-click launch & mount)',
+      'cfg.pickEntry': 'Select Entry',
+      'cfg.orderPrefixTitle': 'Load Order Filename Prefix',
+      'cfg.orderPrefixDesc': 'Prepends <code>999_</code> to <code>001_</code> prefixes based on load order for filename-sorted games.',
+      'cfg.appearanceTitle': 'Appearance & Scale',
+      'cfg.langTitle': 'Interface Language / 界面语言',
+      'cfg.langDesc': 'Switch between English and Simplified Chinese. Also accessible from the top bar.',
+      'cfg.themeTitle': 'Theme',
+      'cfg.themeDesc': 'Choose the color palette for your environment.',
+      'cfg.themeDark': 'Dark',
+      'cfg.themeLight': 'Light',
+      'cfg.zoomTitle': 'UI Scale',
+      'cfg.zoomDesc': 'Adjust text, controls, and overall interface density.',
+      'cfg.unselected': 'Not selected',
+      'cfg.unconfigured': 'Not configured',
+      'about.author': 'Maintained by 狗屁王 (Goupiwang)',
+      'about.adaptersTitle': 'Game Adapters',
+      'drop.title': 'Drop to Import MOD',
+      'drop.desc': 'Supports ZIP, RAR, 7Z archives, folders, and .pak/.utoc/.ucas triads',
+      'import.title': 'Confirm MOD Import',
+      'import.discard': 'Discard',
+      'import.commit': 'Import to Library',
+      'import.manifest': 'Manifest',
+      'import.auto': 'Auto-Detected',
+      'prompt.defaultTitle': 'New',
+      'prompt.defaultPlaceholder': 'Enter a name…',
+      'common.cancel': 'Cancel',
+      'common.confirm': 'Confirm',
+      'common.unknownGame': 'Unknown Game',
+      'common.noGameSelected': 'No Game Selected',
+      'launch.notRunning': 'Idle',
+      'launch.starting': 'Launching…',
+      'launch.hostStarted': 'Host launched PID {pid}',
+      'launch.gameStarted': 'Game running PID {pid}',
+      'launch.observerReady': '10/10 Hooks active, awaiting pak mount',
+      'launch.mountAccepted': 'Mount allowed: {modId}',
+      'launch.stopping': 'Stopping session…',
+      'launch.failed': 'Launch Failed',
+      'launch.exited': 'Exited (code {code})',
+      'toast.useImportBtn': 'Please use the "Import Pack / Files" button to choose files.',
+    },
+  };
+
+  const CAT_LABELS_EN = {
+    服装: 'Outfits',
+    贴图: 'Textures',
+    角色: 'Characters',
+    武器: 'Weapons',
+    界面: 'UI',
+    动作: 'Animations',
+    功能: 'Features',
+    工具: 'Tools',
+    其他: 'Other',
+  };
+
+  const GAME_TEXT_EN = {
+    'tfd-offline': {
+      subtitle: 'The First Descendant · Offline Pak Mount',
+      notes: '10-site PE signature verification (773919 / 782063 supported) with isolated UserDir/Saved/Paks deployment. Never modifies original game files.',
+    },
+    'vd-offline': {
+      subtitle: 'Reserved Adapter · Generic Package Mount',
+      notes: 'Reserved multi-game adapter framework: custom paths, isolated directory deployment, optional priority prefixes, and one-click clean restore.',
+    },
+  };
+
+  const MESSAGE_MAP_EN = {
+    '未配置游戏主程序': 'Game executable not configured',
+    '路径就绪': 'Path ready',
+    '操作失败': 'Operation failed',
+    '启动失败': 'Launch failed',
+  };
+
   const state = {
     data: null,
+    language: readStoredLanguage(),
+    currentPage: 'mods',
     selectedModId: null,
     activeCategory: 'ALL',
     statusFilter: 'all',
@@ -9,7 +372,146 @@
     importSession: null,
     promptCallback: null,
     launchRunning: false,
+    launchLastStatus: null,
   };
+
+  function normalizeLang(lang) {
+    return lang === 'en' ? 'en' : 'zh-CN';
+  }
+
+  function t(key, vars = null) {
+    const lang = state.language;
+    const dict = I18N[lang] || I18N['zh-CN'];
+    let text = Object.prototype.hasOwnProperty.call(dict, key)
+      ? dict[key]
+      : (I18N['zh-CN'][key] ?? key);
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        text = text.replaceAll(`{${k}}`, String(v ?? ''));
+      }
+    }
+    return text;
+  }
+
+  function displayCategory(cat) {
+    if (!cat) return t('field.category');
+    if (state.language === 'en' && Object.prototype.hasOwnProperty.call(CAT_LABELS_EN, cat)) {
+      return CAT_LABELS_EN[cat];
+    }
+    return cat;
+  }
+
+  function gameDisplaySubtitle(g) {
+    if (state.language === 'en' && g && g.game_id && GAME_TEXT_EN[g.game_id]?.subtitle) {
+      return GAME_TEXT_EN[g.game_id].subtitle;
+    }
+    return String(g?.subtitle || '');
+  }
+
+  function gameDisplayNotes(g) {
+    if (state.language === 'en' && g && g.game_id && GAME_TEXT_EN[g.game_id]?.notes) {
+      return GAME_TEXT_EN[g.game_id].notes;
+    }
+    return String(g?.notes || '');
+  }
+
+  function localizeMessage(msg) {
+    const raw = String(msg || '');
+    if (!raw || state.language !== 'en') return raw;
+    if (Object.prototype.hasOwnProperty.call(MESSAGE_MAP_EN, raw)) {
+      return MESSAGE_MAP_EN[raw];
+    }
+    return raw;
+  }
+
+  function applyStaticI18n() {
+    document.documentElement.lang = state.language;
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      el.title = t(el.dataset.i18nTitle);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    });
+    document.querySelectorAll('[data-i18n-alt]').forEach((el) => {
+      el.setAttribute('alt', t(el.dataset.i18nAlt));
+    });
+
+    ['topbar-lang-picker', 'lang-picker'].forEach((id) => {
+      const picker = $(id);
+      if (!picker) return;
+      picker.querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.lang === state.language ? 'true' : 'false');
+      });
+    });
+
+    const titleMap = {
+      mods: t('nav.mods'),
+      paths: t('nav.paths'),
+      about: t('nav.about'),
+    };
+    const titleEl = $('page-title');
+    if (titleEl && titleMap[state.currentPage]) {
+      titleEl.textContent = titleMap[state.currentPage];
+    }
+  }
+
+  function refreshImportModalLanguage() {
+    const modal = $('import-modal');
+    if (!modal || modal.hidden || !state.importSession) return;
+    modal.querySelectorAll('.import-item').forEach((card, idx) => {
+      const cand = state.importSession.candidates?.[idx];
+      const tag = card.querySelector('.tag-src');
+      if (tag && cand) {
+        tag.textContent = cand.has_manifest ? t('import.manifest') : t('import.auto');
+      }
+      const lName = card.querySelector('.l-name');
+      const lCat = card.querySelector('.l-cat');
+      const lChar = card.querySelector('.l-char');
+      const lSlot = card.querySelector('.l-slot');
+      const lNotes = card.querySelector('.l-notes');
+      if (lName) lName.textContent = t('field.displayName');
+      if (lCat) lCat.textContent = t('field.category');
+      if (lChar) lChar.textContent = t('field.targetChar');
+      if (lSlot) lSlot.textContent = t('field.targetSlot');
+      if (lNotes) lNotes.textContent = t('field.notesShort');
+      const fChar = card.querySelector('.f-char');
+      const fSlot = card.querySelector('.f-slot');
+      if (fChar) fChar.placeholder = t('field.optCharPlaceholder');
+      if (fSlot) fSlot.placeholder = t('field.optSlotPlaceholder');
+      card.querySelectorAll('.f-cat option').forEach((opt) => {
+        opt.textContent = displayCategory(opt.value);
+      });
+    });
+  }
+
+  function setLanguage(lang, persist = true) {
+    const next = normalizeLang(lang);
+    const changed = state.language !== next;
+    state.language = next;
+    writeStoredLanguage(next);
+    applyStaticI18n();
+    if (changed && state.data) {
+      currentPreviewKey = null;
+      renderAll(state.data);
+      if (state.launchLastStatus) {
+        renderLaunchStatus(state.launchLastStatus);
+      }
+    }
+    refreshImportModalLanguage();
+    if (persist) {
+      post('set-ui-prefs', { language: next });
+    }
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -36,14 +538,16 @@
 
   function switchPage(page) {
     const titles = {
-      mods: 'MOD 序列',
-      paths: '路径与配置',
-      about: '适配器与关于'
+      mods: t('nav.mods'),
+      paths: t('nav.paths'),
+      about: t('nav.about')
     };
 
     if (!Object.prototype.hasOwnProperty.call(titles, page)) {
       return;
     }
+
+    state.currentPage = page;
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.setAttribute(
@@ -89,16 +593,14 @@
       );
 
       const displayName = String(
-        g.display_name || g.game_id || '未知游戏'
+        g.display_name || g.game_id || t('common.unknownGame')
       );
 
       const shortName = String(
         g.short_name || g.game_id || 'MOD'
       );
 
-      const subtitle = String(
-        g.subtitle || g.game_id || ''
-      );
+      const subtitle = gameDisplaySubtitle(g) || String(g.game_id || '');
 
       const badge = document.createElement('span');
 
@@ -133,7 +635,7 @@
         'aria-label',
         [displayName, subtitle]
           .filter(Boolean)
-          .join('，')
+          .join(state.language === 'en' ? ', ' : '，')
       );
 
       btn.addEventListener('click', () => {
@@ -159,7 +661,7 @@
       games[0] ||
       {
         game_id: '',
-        display_name: '未选择游戏',
+        display_name: t('common.noGameSelected'),
         short_name: '—',
         subtitle: '',
         supports_runtime_hook: false
@@ -170,13 +672,13 @@
     const gs = data.game_state || {};
 
     const gameName = String(
-      game.display_name || game.game_id || '未选择游戏'
+      game.display_name || game.game_id || t('common.noGameSelected')
     );
 
-    const subtitle = String(game.subtitle || '');
+    const subtitle = gameDisplaySubtitle(game);
 
     const targetPath =
-      gs.target_mod_dir || '未配置部署目录';
+      gs.target_mod_dir || t('cmd.noTargetDir');
 
     $('topbar-game-crumb').textContent =
       gameName.toUpperCase();
@@ -206,20 +708,22 @@
     if (cs.verified) {
       chip.className = 'chip ok';
       dot.className = 'dot ok';
-      txt.textContent = cs.revision ? `${cs.revision} · ${cs.hook_count || 0} Hook 就绪` : '路径就绪';
-      railState.textContent = cs.revision || '已校验';
+      txt.textContent = cs.revision
+        ? t('status.hookReady', { rev: cs.revision, count: cs.hook_count || 0 })
+        : t('status.pathReady');
+      railState.textContent = cs.revision || t('status.verified');
       railState.className = 'ok';
     } else if (cs.configured) {
       chip.className = 'chip err';
       dot.className = 'dot err';
-      txt.textContent = cs.message || '校验未通过';
-      railState.textContent = '异常';
+      txt.textContent = localizeMessage(cs.message) || t('status.verifyFailed');
+      railState.textContent = t('status.error');
       railState.className = 'warn';
     } else {
       chip.className = 'chip off';
       dot.className = 'dot';
-      txt.textContent = cs.message || '未配置主程序';
-      railState.textContent = '待配置';
+      txt.textContent = localizeMessage(cs.message) || t('status.noExe');
+      railState.textContent = t('status.pendingConfig');
       railState.className = 'dim';
     }
 
@@ -229,7 +733,7 @@
       gameName;
 
     $('rail-client-state').title =
-      cs.message || railState.textContent;
+      localizeMessage(cs.message) || railState.textContent;
 
     // Hook mode picker
     const hookPicker = $('hook-mode-picker');
@@ -244,7 +748,10 @@
     for (const p of data.profiles || []) {
       const opt = document.createElement('option');
       opt.value = p.id;
-      opt.textContent = `${p.name} (${p.enabled_count}/${p.entry_count})`;
+      const profileName = (p.id === 'default' && p.name === '默认配置')
+        ? t('profile.defaultName')
+        : p.name;
+      opt.textContent = `${profileName} (${p.enabled_count}/${p.entry_count})`;
       if (data.active_profile && p.id === data.active_profile.id) opt.selected = true;
       sel.appendChild(opt);
     }
@@ -252,7 +759,7 @@
 
     // Footer
     $('footer-dot').className = 'dot ' + (cs.verified ? 'ok' : 'idle');
-    $('footer-status').textContent = cs.message || '就绪';
+    $('footer-status').textContent = localizeMessage(cs.message) || t('status.ready');
     const footerPath =
       gs.target_mod_dir || gs.mod_library_dir || '—';
 
@@ -274,11 +781,11 @@
     });
 
     // Settings page
-    $('cfg-game-heading').textContent = `${game.display_name} 路径与部署设置`;
-    $('cfg-exe-path').textContent = gs.game_exe || '未选择';
-    $('cfg-target-path').textContent = gs.target_mod_dir || '未配置';
+    $('cfg-game-heading').textContent = t('cfg.gameHeading', { game: gameName });
+    $('cfg-exe-path').textContent = gs.game_exe || t('cfg.unselected');
+    $('cfg-target-path').textContent = gs.target_mod_dir || t('cfg.unconfigured');
     $('cfg-lib-path').textContent = gs.mod_library_dir || '—';
-    $('cfg-launch-entry').textContent = gs.launch_entry_dir || '未配置';
+    $('cfg-launch-entry').textContent = gs.launch_entry_dir || t('cfg.unconfigured');
     $('cfg-launch-entry-row').hidden = !game.supports_launch;
     $('sw-order-prefix').setAttribute('aria-checked', gs.order_prefix_mode ? 'true' : 'false');
     updateLaunchControls(game);
@@ -292,7 +799,7 @@
       row.innerHTML = `<div class="flex"><strong></strong><span class="tag"></span></div><p class="tiny muted"></p>`;
       row.querySelector('strong').textContent = g.display_name;
       row.querySelector('.tag').textContent = (g.mod_formats || []).join(' / ');
-      row.querySelector('p').textContent = g.notes || '';
+      row.querySelector('p').textContent = gameDisplayNotes(g);
       adHost.appendChild(row);
     }
   }
@@ -305,6 +812,7 @@
 
   function renderLaunchStatus(status) {
     if (!status || typeof status !== 'object') return;
+    state.launchLastStatus = status;
     const badge = $('launch-status-badge');
     const text = $('launch-status-text');
     const dot = badge.querySelector('.dot');
@@ -319,8 +827,11 @@
         badge.hidden = false;
         badge.className = 'chip ok';
         dot.className = 'dot ok';
-        text.textContent = '启动中…';
-      } else if (text.textContent === '启动中…') {
+        text.textContent = t('launch.starting');
+      } else if (
+        text.textContent === I18N['zh-CN']['launch.starting'] ||
+        text.textContent === I18N.en['launch.starting']
+      ) {
         badge.hidden = true;
       }
       return;
@@ -332,7 +843,7 @@
       badge.hidden = false;
       badge.className = 'chip ok';
       dot.className = 'dot ok';
-      text.textContent = `宿主已拉起 PID ${status.host_pid || ''}`;
+      text.textContent = t('launch.hostStarted', { pid: status.host_pid || '' });
       return;
     }
 
@@ -340,7 +851,7 @@
       badge.hidden = false;
       badge.className = 'chip ok';
       dot.className = 'dot ok';
-      text.textContent = `游戏运行中 PID ${status.pid || ''}`;
+      text.textContent = t('launch.gameStarted', { pid: status.pid || '' });
       return;
     }
 
@@ -349,9 +860,9 @@
       badge.className = 'chip ok';
       dot.className = 'dot ok';
       if (status.stage === 'observer_ready') {
-        text.textContent = '10/10 Hook 已注入，等待游戏读包';
+        text.textContent = t('launch.observerReady');
       } else if (status.stage === 'mount_leave' && status.accepted) {
-        text.textContent = `已放行挂载: ${status.mod_id || 'MOD'}`;
+        text.textContent = t('launch.mountAccepted', { modId: status.mod_id || 'MOD' });
       }
       return;
     }
@@ -360,7 +871,7 @@
       badge.hidden = false;
       badge.className = 'chip off';
       dot.className = 'dot idle';
-      text.textContent = '正在结束本局…';
+      text.textContent = t('launch.stopping');
       return;
     }
 
@@ -371,7 +882,7 @@
       badge.hidden = false;
       badge.className = 'chip err';
       dot.className = 'dot err';
-      text.textContent = '启动失败';
+      text.textContent = t('launch.failed');
       return;
     }
 
@@ -382,7 +893,7 @@
       badge.hidden = false;
       badge.className = 'chip off';
       dot.className = 'dot idle';
-      text.textContent = `已退出 (码 ${status.exit_code ?? 0})`;
+      text.textContent = t('launch.exited', { code: status.exit_code ?? 0 });
     }
   }
 
@@ -391,16 +902,17 @@
     bar.innerHTML = '';
     const allBtn = document.createElement('button');
     allBtn.className = 'cat-pill';
-    allBtn.textContent = `全部 (${(data.mods || []).length})`;
+    allBtn.textContent = `${t('cat.all')} (${(data.mods || []).length})`;
     allBtn.setAttribute('aria-pressed', state.activeCategory === 'ALL' ? 'true' : 'false');
     allBtn.addEventListener('click', () => { state.activeCategory = 'ALL'; renderModList(state.data); renderCategories(state.data); });
     bar.appendChild(allBtn);
 
     for (const cat of data.categories || []) {
       const count = (data.mods || []).filter((m) => (m.category || '其他') === cat).length;
+      const label = displayCategory(cat);
       const btn = document.createElement('button');
       btn.className = 'cat-pill';
-      btn.textContent = count > 0 ? `${cat} (${count})` : cat;
+      btn.textContent = count > 0 ? `${label} (${count})` : label;
       btn.setAttribute('aria-pressed', state.activeCategory === cat ? 'true' : 'false');
       btn.addEventListener('click', () => { state.activeCategory = cat; renderModList(state.data); renderCategories(state.data); });
       bar.appendChild(btn);
@@ -408,9 +920,9 @@
 
     const addBtn = document.createElement('button');
     addBtn.className = 'cat-pill';
-    addBtn.textContent = '+ 新建分类';
+    addBtn.textContent = t('cat.newBtn');
     addBtn.addEventListener('click', () => {
-      openPrompt('新建分类标签', '输入分类名，如：特效 / 语音', (val) => {
+      openPrompt(t('cat.promptTitle'), t('cat.promptPlaceholder'), (val) => {
         if (val) post('add-category', { category: val });
       });
     });
@@ -784,15 +1296,13 @@
       const description = document.createElement('p');
 
       if (allMods.length) {
-        title.textContent = '没有匹配的 MOD';
+        title.textContent = t('empty.noMatchTitle');
 
-        description.textContent =
-          '尝试更换搜索关键词、分类或启用状态。';
+        description.textContent = t('empty.noMatchDesc');
       } else {
-        title.textContent = 'MOD 仓库为空';
+        title.textContent = t('empty.repoTitle');
 
-        description.textContent =
-          '将 ZIP、RAR、7Z 压缩包、文件夹或完整三件套拖入窗口，即可开始导入。';
+        description.textContent = t('empty.repoDesc');
       }
 
       empty.append(icon, title, description);
@@ -803,7 +1313,7 @@
       action.className = 'btn ghost sm';
 
       if (allMods.length) {
-        action.textContent = '清除筛选';
+        action.textContent = t('empty.clearFilter');
 
         action.addEventListener('click', () => {
           state.searchQuery = '';
@@ -831,8 +1341,8 @@
           <svg aria-hidden="true">
             <use href="#i-upload"/>
           </svg>
-          导入 MOD
         `;
+        action.append(document.createTextNode(t('empty.importAction')));
 
         action.addEventListener('click', () => {
           post('pick-import-files');
@@ -873,8 +1383,8 @@
 
       row.setAttribute(
         'aria-label',
-        `${mod.name || mod.id}，${
-          mod.enabled ? '已启用' : '未启用'
+        `${mod.name || mod.id}${state.language === 'en' ? ', ' : '，'}${
+          mod.enabled ? t('mod.enabled') : t('mod.disabled')
         }`
       );
 
@@ -886,7 +1396,6 @@
       row.innerHTML = `
         <span
           class="drag-handle"
-          title="按住拖动调整加载优先级"
           aria-hidden="true"
         >
           <svg>
@@ -901,7 +1410,6 @@
           class="switch"
           role="switch"
           aria-checked="false"
-          title="启用或停用"
         ></button>
 
         <div class="mod-main">
@@ -922,8 +1430,11 @@
         <div class="mod-badges"></div>
       `;
 
+      row.querySelector('.drag-handle').title = t('mod.dragTip');
+
       const rank = row.querySelector('.rank-badge');
       const toggle = row.querySelector('.switch');
+      toggle.title = t('mod.toggleTip');
 
       const name = row.querySelector('.mod-title-line strong');
       const category = row.querySelector('.cat-tag');
@@ -942,7 +1453,7 @@
 
       toggle.setAttribute(
         'aria-label',
-        `${mod.enabled ? '停用' : '启用'} ${
+        `${mod.enabled ? t('mod.disableAction') : t('mod.enableAction')} ${
           mod.name || mod.id
         }`
       );
@@ -950,7 +1461,7 @@
       name.textContent = mod.name || mod.pak_stem || mod.id;
       name.title = name.textContent;
 
-      category.textContent = mod.category || '其他';
+      category.textContent = displayCategory(mod.category || '其他');
       category.title = category.textContent;
 
       stem.textContent = mod.pak_stem || mod.id;
@@ -976,8 +1487,8 @@
           : 'tag warn';
 
         badge.textContent = hasErr
-          ? '冲突'
-          : '覆盖';
+          ? t('mod.badgeConflict')
+          : t('mod.badgeOverride');
 
         badges.appendChild(badge);
       }
@@ -988,8 +1499,8 @@
         'dot ' + (mod.hashes_verified ? 'ok' : 'err');
 
       dot.title = mod.hashes_verified
-        ? 'SHA256 核验通过'
-        : '文件异常';
+        ? t('mod.hashOk')
+        : t('mod.hashErr');
 
       badges.appendChild(dot);
 
@@ -1084,11 +1595,11 @@
     }
 
     for (const message of blocking) {
-      appendMessage(message, 'err', '阻塞 · ');
+      appendMessage(message, 'err', t('conflicts.prefixBlock'));
     }
 
     for (const message of warnings) {
-      appendMessage(message, 'warn', '覆盖 · ');
+      appendMessage(message, 'warn', t('conflicts.prefixWarn'));
     }
 
     list.appendChild(fragment);
@@ -1151,11 +1662,11 @@
 
     box.setAttribute('aria-busy', 'false');
 
-    message.textContent = '暂无预览图';
+    message.textContent = t('insp.noPreview');
 
     if (!mod || !url) return;
 
-    message.textContent = '正在载入预览图…';
+    message.textContent = t('insp.loadingPreview');
 
     box.setAttribute('aria-busy', 'true');
 
@@ -1176,7 +1687,7 @@
 
       placeholder.hidden = false;
 
-      message.textContent = '预览图不可用';
+      message.textContent = t('insp.badPreview');
 
       box.setAttribute('aria-busy', 'false');
     }
@@ -1210,7 +1721,7 @@
 
       img.onerror = showFallback;
 
-      img.alt = `${mod.name || mod.id} 预览图`;
+      img.alt = t('insp.previewAltNamed', { name: mod.name || mod.id });
 
       img.src = url;
     };
@@ -1245,7 +1756,7 @@
     deleteButton.hidden = !hasSelection;
 
     if (!mod) {
-      title.textContent = 'MOD 详情';
+      title.textContent = t('insp.titleDefault');
       title.removeAttribute('title');
 
       lastInspectedModId = null;
@@ -1313,7 +1824,7 @@
       const option = document.createElement('option');
 
       option.value = category;
-      option.textContent = category;
+      option.textContent = displayCategory(category);
 
       option.selected = category === selectedCategory;
 
@@ -1371,7 +1882,7 @@
 
         hash.title = sha256;
       } else {
-        hash.textContent = '未提供哈希';
+        hash.textContent = t('insp.noHash');
       }
 
       row.append(fileName, hash);
@@ -1399,16 +1910,23 @@
           <span class="mono tiny muted pak-stem"></span>
         </div>
         <div class="form-grid">
-          <label class="field"><span>显示名称</span><input type="text" class="input f-name"></label>
-          <label class="field"><span>分类</span><select class="select f-cat"></select></label>
-          <label class="field"><span>目标角色</span><input type="text" class="input f-char" placeholder="可选，如：蕾雯"></label>
-          <label class="field"><span>目标槽位</span><input type="text" class="input f-slot" placeholder="可选，如：056"></label>
+          <label class="field"><span class="l-name"></span><input type="text" class="input f-name"></label>
+          <label class="field"><span class="l-cat"></span><select class="select f-cat"></select></label>
+          <label class="field"><span class="l-char"></span><input type="text" class="input f-char"></label>
+          <label class="field"><span class="l-slot"></span><input type="text" class="input f-slot"></label>
         </div>
-        <label class="field"><span>简介</span><textarea class="textarea f-notes" rows="2"></textarea></label>
+        <label class="field"><span class="l-notes"></span><textarea class="textarea f-notes" rows="2"></textarea></label>
       `;
       card.querySelector('strong').textContent = cand.name || '';
-      card.querySelector('.tag-src').textContent = cand.has_manifest ? '自带清单' : '自动识别';
+      card.querySelector('.tag-src').textContent = cand.has_manifest ? t('import.manifest') : t('import.auto');
       card.querySelector('.pak-stem').textContent = cand.pak_stem || '';
+      card.querySelector('.l-name').textContent = t('field.displayName');
+      card.querySelector('.l-cat').textContent = t('field.category');
+      card.querySelector('.l-char').textContent = t('field.targetChar');
+      card.querySelector('.l-slot').textContent = t('field.targetSlot');
+      card.querySelector('.l-notes').textContent = t('field.notesShort');
+      card.querySelector('.f-char').placeholder = t('field.optCharPlaceholder');
+      card.querySelector('.f-slot').placeholder = t('field.optSlotPlaceholder');
       card.querySelector('.f-name').value = cand.name || '';
       card.querySelector('.f-char').value = cand.target_character || '';
       card.querySelector('.f-slot').value = cand.target_slot || '';
@@ -1416,7 +1934,7 @@
       const sel = card.querySelector('.f-cat');
       for (const c of cats) {
         const opt = document.createElement('option');
-        opt.value = c; opt.textContent = c;
+        opt.value = c; opt.textContent = displayCategory(c);
         if (c === (cand.category || '服装')) opt.selected = true;
         sel.appendChild(opt);
       }
@@ -1427,6 +1945,15 @@
 
   function renderAll(data) {
     if (!data || typeof data !== 'object') return;
+
+    if (data.language === 'en' || data.language === 'zh-CN') {
+      if (state.language !== data.language) {
+        state.language = data.language;
+        writeStoredLanguage(data.language);
+      }
+      applyStaticI18n();
+      refreshImportModalLanguage();
+    }
 
     const previousGameId = state.data?.active_game_id;
 
@@ -1528,7 +2055,7 @@
 
   $('profile-select').addEventListener('change', (e) => post('switch-profile', { profile_id: e.target.value }));
   $('btn-new-profile').addEventListener('click', () => {
-    openPrompt('新建 / 另存配置方案', '例如：蕾雯测试套 / 纯净对比', (name) => {
+    openPrompt(t('profile.promptTitle'), t('profile.promptPlaceholder'), (name) => {
       if (name) post('create-profile', { name, clone: true });
     });
   });
@@ -1559,6 +2086,14 @@
   $('btn-pick-launch-entry').addEventListener('click', () => post('pick-launch-entry'));
   $('sw-order-prefix').addEventListener('click', () => {
     if (state.data) post('set-game-paths', { order_prefix_mode: !state.data.game_state.order_prefix_mode });
+  });
+
+  ['topbar-lang-picker', 'lang-picker'].forEach((id) => {
+    const picker = $(id);
+    if (!picker) return;
+    picker.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('click', () => setLanguage(b.dataset.lang, true));
+    });
   });
 
   $('theme-picker').querySelectorAll('button').forEach((b) => {
@@ -1661,7 +2196,7 @@
     if (files.length && window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessageWithAdditionalObjects === 'function') {
       window.chrome.webview.postMessageWithAdditionalObjects({ action: 'drop-import', payload: {} }, files);
     } else {
-      toast('请使用“导入包/文件”按钮选择文件', true);
+      toast(t('toast.useImportBtn'), true);
     }
   });
 
@@ -1684,5 +2219,6 @@
     });
   }
 
+  applyStaticI18n();
   post('ready');
 })();

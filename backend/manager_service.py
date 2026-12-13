@@ -125,6 +125,7 @@ class ModManagerService:
             "active_game_id": gid,
             "theme": cfg.get("theme", "dark"),
             "zoom": float(cfg.get("zoom", 1.0)),
+            "language": cfg.get("language", "zh-CN"),
             "games": [
                 {
                     "game_id": g["game_id"],
@@ -309,6 +310,8 @@ class ModManagerService:
                 z = float(data["zoom"])
                 if 0.7 <= z <= 1.6:
                     cfg["zoom"] = z
+            if data.get("language") in ("zh-CN", "en"):
+                cfg["language"] = data["language"]
             self.config_store.save(cfg)
             return {"ok": True, "state": self.get_state()}
 
