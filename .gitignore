@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+
+# Local user config, installed MOD binaries, profiles, and WebView2 runtime cache
+data/
+runtime/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / OS
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

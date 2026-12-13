@@ -1,0 +1,145 @@
+{
+  "schema": "tfd.offline.mod-mount-profiles.v1",
+  "profiles": [
+    {
+      "name": "773919",
+      "revision": "773919",
+      "steam_build": "26892955",
+      "client_sha256": "59784c80eb90f47e13e72469a293d2fc9ff3d3e5c309e1896c838060f62ac896",
+      "wildcard_rva": 197000928,
+      "top_platform_file_rva": 199229080,
+      "offsets": {
+        "pak_platform_signed_policy": 48,
+        "pak_file_filename_ptr": 24,
+        "pak_file_filename_len": 32,
+        "pak_file_signed": 528,
+        "pak_file_valid": 529,
+        "toc_unsigned_flags": 9
+      },
+      "functions": [
+        {
+          "name": "Mount",
+          "rva": 114324704,
+          "bytes": "40555356574154415541564157488dac"
+        },
+        {
+          "name": "PakConstructor",
+          "rva": 114284720,
+          "bytes": "48895c24105556574154415541564157"
+        },
+        {
+          "name": "CreatePakReader",
+          "rva": 114286592,
+          "bytes": "4c894424184889542410535556574883"
+        },
+        {
+          "name": "Initialize",
+          "rva": 114287744,
+          "bytes": "40535556574154415641574883ec5048"
+        },
+        {
+          "name": "LoadSignature",
+          "rva": 114246624,
+          "bytes": "40555641554156488dac2458fbffff48"
+        },
+        {
+          "name": "IoStoreMount",
+          "rva": 114202112,
+          "bytes": "48895c24205556574154415541564157"
+        },
+        {
+          "name": "MountAllPaks",
+          "rva": 114330800,
+          "bytes": "48895c24205556574154415541564157"
+        },
+        {
+          "name": "TocRead",
+          "rva": 83982704,
+          "bytes": "40555356415441564157488dac24e8fe"
+        },
+        {
+          "name": "TocSignatureGate",
+          "rva": 83985067,
+          "bytes": "84c0744041f6c604754441c704240c00"
+        },
+        {
+          "name": "TocUnsignedResume",
+          "rva": 83985135,
+          "bytes": "41f6c6040f84cf0200004c8b7424504d"
+        }
+      ]
+    },
+    {
+      "name": "782063",
+      "revision": "782063",
+      "steam_build": "27255315",
+      "client_sha256": "afac4167bf8cb66ad17695795c083bf979fe9db736748c8dd14d1a2b14933919",
+      "wildcard_rva": 198524720,
+      "top_platform_file_rva": 200763032,
+      "loc_fallback_mounted_check": {
+        "rva": 69897678,
+        "bytes": "44396c24387569488b5c24304885db0f"
+      },
+      "offsets": {
+        "pak_platform_signed_policy": 48,
+        "pak_file_filename_ptr": 24,
+        "pak_file_filename_len": 32,
+        "pak_file_signed": 528,
+        "pak_file_valid": 529,
+        "toc_unsigned_flags": 9
+      },
+      "functions": [
+        {
+          "name": "Mount",
+          "rva": 115343120,
+          "bytes": "40555356574154415541564157488dac"
+        },
+        {
+          "name": "PakConstructor",
+          "rva": 115303136,
+          "bytes": "48895c24105556574154415541564157"
+        },
+        {
+          "name": "CreatePakReader",
+          "rva": 115305008,
+          "bytes": "4c894424184889542410535556574883"
+        },
+        {
+          "name": "Initialize",
+          "rva": 115306160,
+          "bytes": "40535556574154415641574883ec5048"
+        },
+        {
+          "name": "LoadSignature",
+          "rva": 115265040,
+          "bytes": "40555641554156488dac2458fbffff48"
+        },
+        {
+          "name": "IoStoreMount",
+          "rva": 115220528,
+          "bytes": "48895c24205556574154415541564157"
+        },
+        {
+          "name": "MountAllPaks",
+          "rva": 115349216,
+          "bytes": "48895c24205556574154415541564157"
+        },
+        {
+          "name": "TocRead",
+          "rva": 85003472,
+          "bytes": "40555356415441564157488dac24e8fe"
+        },
+        {
+          "name": "TocSignatureGate",
+          "rva": 85005835,
+          "bytes": "84c0744041f6c604754441c704240c00"
+        },
+        {
+          "name": "TocUnsignedResume",
+          "rva": 85005903,
+          "bytes": "41f6c6040f84cf0200004c8b7424504d"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+"""Automated unit tests for Offline-Mod-Manager backend and security invariants."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+APP_ROOT = Path(__file__).resolve().parents[1]
+BACKEND_ROOT = APP_ROOT / "backend"
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from manager_service import ModManagerService  # noqa: E402
+from core.models import ArchiveImportError, ManagerError  # noqa: E402
+
+REAL_782063 = Path(r"E:\SteamLibrary\steamapps\common\The First Descendant\M1\Binaries\Win64\M1-Win64-Shipping.exe")
+REAL_773919 = Path(r"E:\codex\TFD-Offline-backups\773919-20261130-03\runtime-copy\M1\Binaries\Win64\M1-Win64-Shipping.exe")
+
+
+def make_tfd_zip(dest_zip: Path, stem: str, *, with_preview: bool = True, readme_text: str = "") -> None:
+    with zipfile.ZipFile(dest_zip, "w") as zf:
+        for ext in (".pak", ".utoc", ".ucas"):
+            zf.writestr(f"Saved/Paks/{stem}{ext}", f"{stem}-{ext}".encode())
+        if with_preview:
+            zf.writestr("preview.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDRfake")
+        if readme_text:
+            zf.writestr("说明.md", readme_text.encode("utf-8"))
+
+
+class OfflineModManagerTests(unittest.TestCase):
+    def _create_isolated_root(self, tmp: str) -> Path:
+        root = Path(tmp) / "mgr"
+        shutil.copytree(APP_ROOT / "games", root / "games")
+        return root
+
+    def test_multi_game_switching_and_profile_drag_reorder_persistence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+
+            st = svc.handle("get-state")["state"]
+            self.assertEqual(st["active_game_id"], "tfd-offline")
+            st_vd = svc.handle("select-game", {"game_id": "vd-offline"})["state"]
+            self.assertEqual(st_vd["active_game_id"], "vd-offline")
+            svc.handle("select-game", {"game_id": "tfd-offline"})
+
+            z1 = Path(tmp) / "ModOne.zip"
+            z2 = Path(tmp) / "ModTwo.zip"
+            make_tfd_zip(z1, "Alpha_P", readme_text="第一套测试服装")
+            make_tfd_zip(z2, "Beta_P", readme_text="第二套测试服装")
+
+            imp1 = svc.handle("inspect-import", {"paths": [str(z1)]})
+            c1 = imp1["candidates"][0]
+            c1.update(name="Alpha Outfit", category="服装", target_character="蕾雯", target_slot="056")
+            svc.handle("commit-import", {"stage_dir": imp1["stage_dir"], "items": [c1]})
+
+            imp2 = svc.handle("inspect-import", {"paths": [str(z2)]})
+            c2 = imp2["candidates"][0]
+            c2.update(name="Beta Outfit", category="服装", target_character="蕾雯", target_slot="056")
+            st = svc.handle("commit-import", {"stage_dir": imp2["stage_dir"], "items": [c2]})["state"]
+
+            self.assertEqual([m["id"] for m in st["mods"]], ["alpha", "beta"])
+            self.assertTrue(any("Alpha Outfit" in w for w in st["conflicts"]["warnings"]))
+
+            svc.handle("reorder-mods", {"ordered_ids": ["beta", "alpha"]})
+            svc.handle("toggle-mod", {"id": "alpha", "enabled": False})
+            svc.handle("add-category", {"category": "特殊外观"})
+
+            svc2 = ModManagerService(root)
+            st2 = svc2.handle("get-state")["state"]
+            self.assertEqual([m["id"] for m in st2["mods"]], ["beta", "alpha"])
+            self.assertTrue(st2["mods"][0]["enabled"])
+            self.assertFalse(st2["mods"][1]["enabled"])
+            self.assertIn("特殊外观", st2["categories"])
+
+            st3 = svc2.handle("create-profile", {"name": "对比配置", "clone": True})["state"]
+            self.assertEqual(st3["active_profile"]["name"], "对比配置")
+            svc2.handle("toggle-mod", {"id": "alpha", "enabled": True})
+            st_back = svc2.handle("switch-profile", {"profile_id": "default"})["state"]
+            self.assertFalse(next(m for m in st_back["mods"] if m["id"] == "alpha")["enabled"])
+
+    def test_zip_slip_rejected_and_apply_restore_preserves_vanilla(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+
+            bad_zip = Path(tmp) / "evil.zip"
+            with zipfile.ZipFile(bad_zip, "w") as zf:
+                zf.writestr("../escape.pak", b"evil")
+            with self.assertRaises(ArchiveImportError):
+                svc.handle("inspect-import", {"paths": [str(bad_zip)]})
+
+            good_zip = Path(tmp) / "Good.zip"
+            make_tfd_zip(good_zip, "RavenLook_P")
+            imp = svc.handle("inspect-import", {"paths": [str(good_zip)]})
+            svc.handle("commit-import", {"stage_dir": imp["stage_dir"], "items": imp["candidates"]})
+
+            paks_dir = Path(tmp) / "UserDir" / "Saved" / "Paks"
+            paks_dir.mkdir(parents=True)
+            vanilla = paks_dir / "M1-Windows.pak"
+            vanilla.write_bytes(b"original-game-pak")
+
+            svc.handle("set-game-paths", {"target_mod_dir": str(paks_dir)})
+            svc.handle("apply-mods")
+            self.assertTrue((paks_dir / "RavenLook_P.pak").is_file())
+            self.assertTrue((paks_dir / ".mod-manager-managed.json").is_file())
+
+            svc.handle("restore-clean")
+            self.assertFalse((paks_dir / "RavenLook_P.pak").exists())
+            self.assertFalse((paks_dir / ".mod-manager-managed.json").exists())
+            self.assertTrue(vanilla.is_file())
+            self.assertEqual(vanilla.read_bytes(), b"original-game-pak")
+
+    def test_commit_import_rejects_traversal_outside_stage_and_rolls_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            svc.handle("select-game", {"game_id": "vd-offline"})
+
+            # Prepare outside secret file
+            outside = Path(tmp) / "secret.pak"
+            outside.write_bytes(b"do-not-copy")
+
+            pak_src = Path(tmp) / "vd_mod.pak"
+            pak_src.write_bytes(b"valid-vd-pak")
+            imp = svc.handle("inspect-import", {"paths": [str(pak_src)]})
+            stage_dir = imp["stage_dir"]
+            cand = imp["candidates"][0]
+
+            # Case 1: relative_path traversal (../escape)
+            bad_rel = json.loads(json.dumps(cand))
+            bad_rel["files"]["vd_mod.pak"]["relative_path"] = "../escape.pak"
+            with self.assertRaises(ManagerError):
+                svc.handle("commit-import", {"stage_dir": stage_dir, "items": [bad_rel]})
+
+            # Case 2: absolute or UNC relative_path
+            bad_unc = json.loads(json.dumps(cand))
+            bad_unc["files"]["vd_mod.pak"]["relative_path"] = r"\\server\share\evil.pak"
+            with self.assertRaises(ManagerError):
+                svc.handle("commit-import", {"stage_dir": stage_dir, "items": [bad_unc]})
+
+            # Case 3: source path outside stage_dir
+            bad_src = json.loads(json.dumps(cand))
+            bad_src["files"]["vd_mod.pak"]["path"] = str(outside)
+            with self.assertRaises(ManagerError):
+                svc.handle("commit-import", {"stage_dir": stage_dir, "items": [bad_src]})
+
+            # Case 4: multi-item rollback if second item fails
+            item_ok = json.loads(json.dumps(cand))
+            item_ok["id"] = "first-ok"
+            with self.assertRaises(ManagerError):
+                svc.handle("commit-import", {"stage_dir": stage_dir, "items": [item_ok, bad_src]})
+            lib_dir = root / "data" / "library" / "vd-offline"
+            self.assertFalse((lib_dir / "first-ok").exists())
+
+    def test_preview_deleted_during_get_state_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            z = Path(tmp) / "WithPrev.zip"
+            make_tfd_zip(z, "PrevTest_P", with_preview=True)
+            imp = svc.handle("inspect-import", {"paths": [str(z)]})
+            st = svc.handle("commit-import", {"stage_dir": imp["stage_dir"], "items": imp["candidates"]})["state"]
+            prev_file = Path(st["mods"][0]["preview_path"])
+            self.assertTrue(prev_file.is_file())
+            prev_file.unlink()
+            st2 = svc.handle("get-state")["state"]
+            self.assertEqual(st2["mods"][0]["preview_url"], "")
+
+    def test_concurrent_mutations_preserve_updates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            z = Path(tmp) / "Conc.zip"
+            make_tfd_zip(z, "Conc_P")
+            imp = svc.handle("inspect-import", {"paths": [str(z)]})
+            svc.handle("commit-import", {"stage_dir": imp["stage_dir"], "items": imp["candidates"]})
+
+            def worker(idx: int):
+                svc.handle("add-category", {"category": f"Cat-{idx}"})
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                list(pool.map(worker, range(8)))
+
+            st = svc.handle("get-state")["state"]
+            for i in range(8):
+                self.assertIn(f"Cat-{i}", st["categories"])
+
+    def test_cli_rejects_external_app_root_and_invalid_json_exits_nonzero(self):
+        script = BACKEND_ROOT / "manager_service.py"
+        with tempfile.TemporaryDirectory() as external:
+            p1 = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(script)],
+                input=json.dumps({"app_root": external, "action": "get-state"}),
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(p1.returncode, 0)
+            self.assertIn("ok", p1.stdout)
+
+        p2 = subprocess.run(
+            [sys.executable, "-B", "-X", "utf8", str(script)],
+            input="{broken-json",
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(p2.returncode, 0)
+
+    def test_real_tfd_client_detection_if_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            checked = 0
+            for rev, exe in (("773919", REAL_773919), ("782063", REAL_782063)):
+                if exe.is_file():
+                    st = svc.handle("set-game-paths", {"game_exe": str(exe)})["state"]
+                    self.assertTrue(st["client_status"]["verified"])
+                    self.assertEqual(st["client_status"]["revision"], rev)
+                    self.assertEqual(st["client_status"]["hook_count"], 10)
+                    checked += 1
+            if checked == 0:
+                self.skipTest("No local TFD executable on disk")
+
+    def test_launch_entry_validation_and_prepare_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            bad_entry = Path(tmp) / "not-an-entry"
+            bad_entry.mkdir()
+            with self.assertRaises(ManagerError):
+                svc.handle("set-game-paths", {"launch_entry_dir": str(bad_entry)})
+
+            if not REAL_782063.is_file():
+                self.skipTest("No local 782063 executable on disk")
+
+            good_entry = Path(tmp) / "fake-entry"
+            (good_entry / "runtime").mkdir(parents=True)
+            (good_entry / "config").mkdir(parents=True)
+            (good_entry / "offline_entry.py").write_text("# stub\n", encoding="utf-8")
+            (good_entry / "runtime" / "python.exe").write_bytes(b"MZ")
+            (good_entry / "config" / "runtime.local.xml").write_text("<x/>\n", encoding="utf-8")
+
+            z = Path(tmp) / "LMod.zip"
+            make_tfd_zip(z, "LMod_P")
+            imp = svc.handle("inspect-import", {"paths": [str(z)]})
+            svc.handle("commit-import", {"stage_dir": imp["stage_dir"], "items": imp["candidates"]})
+            target_dir = Path(tmp) / "UserDir" / "Saved" / "Paks"
+            svc.handle("set-game-paths", {
+                "game_exe": str(REAL_782063),
+                "target_mod_dir": str(target_dir),
+                "launch_entry_dir": str(good_entry),
+                "hook_mode": "apply",
+            })
+
+            # Missing .mod-mount-session.json before apply-mods must reject
+            with self.assertRaises(ManagerError):
+                svc.handle("prepare-launch")
+
+            svc.handle("apply-mods")
+            session_doc = json.loads((target_dir / ".mod-mount-session.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                (session_doc.get("client_profile") or {}).get("loc_fallback_mounted_check", {}).get("rva"),
+                69897678,
+            )
+            prep = svc.handle("prepare-launch")
+            self.assertTrue(prep["ok"])
+            self.assertEqual(prep["launch"]["mod_count"], 1)
+            self.assertEqual(prep["launch"]["client_revision"], "782063")
+            self.assertTrue(Path(prep["launch"]["runner_script"]).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

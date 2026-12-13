@@ -1,0 +1,18 @@
+{
+  "schema": "omm.game.v1",
+  "game_id": "vd-offline",
+  "display_name": "VD Offline",
+  "short_name": "VD",
+  "subtitle": "预留扩展游戏 · 通用包体挂载",
+  "adapter": "vd_offline",
+  "executable_names": ["VD-Win64-Shipping.exe", "Game.exe"],
+  "default_mod_subdir": "Mods",
+  "mod_formats": [".pak", ".utoc", ".ucas", ".bundle", ".dll", ".ini"],
+  "requires_triad": false,
+  "supports_load_order": true,
+  "supports_order_prefix": true,
+  "supports_runtime_hook": false,
+  "supports_launch": false,
+  "default_categories": ["角色", "贴图", "界面", "功能", "其他"],
+  "notes": "预留多游戏扩展骨架：支持自定义路径、目录隔离部署、可选优先级前缀与一键还原纯净状态。"
+}

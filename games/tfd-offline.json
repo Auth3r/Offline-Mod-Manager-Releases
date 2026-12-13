@@ -1,0 +1,18 @@
+{
+  "schema": "omm.game.v1",
+  "game_id": "tfd-offline",
+  "display_name": "TFD Offline",
+  "short_name": "TFD",
+  "subtitle": "The First Descendant · 离线模组挂载",
+  "adapter": "tfd_offline",
+  "executable_names": ["M1-Win64-Shipping.exe"],
+  "default_mod_subdir": "Saved/Paks",
+  "mod_formats": [".pak", ".utoc", ".ucas"],
+  "requires_triad": true,
+  "supports_load_order": true,
+  "supports_order_prefix": false,
+  "supports_runtime_hook": true,
+  "supports_launch": true,
+  "default_categories": ["服装", "贴图", "角色", "武器", "界面", "其他"],
+  "notes": "基于 10 处 PE 签名核验（支持 773919 / 782063）与 UserDir/Saved/Paks 隔离挂载，绝不改写游戏本体文件。"
+}

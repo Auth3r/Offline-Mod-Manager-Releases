@@ -1,0 +1,29 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Root>$(MSBuildProjectDirectory)</Root>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <Framework>$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319</Framework>
+    <Out>$(Root)\bin</Out>
+  </PropertyGroup>
+  <ItemGroup>
+    <AppSources Include="src\*.cs" />
+    <LibrarySources Include="src\PythonBridge.cs" />
+    <References Include="$(Framework)\System.dll;$(Framework)\System.Core.dll;$(Framework)\System.Drawing.dll;$(Framework)\System.Windows.Forms.dll;$(Framework)\System.Web.Extensions.dll;$(Root)\vendor\webview2\Microsoft.Web.WebView2.Core.dll;$(Root)\vendor\webview2\Microsoft.Web.WebView2.WinForms.dll" />
+    <UiAssets Include="$(Root)\ui\index.html;$(Root)\ui\styles.css;$(Root)\ui\app.js;$(Root)\ui\assets\game-icon.png;$(Root)\ui\assets\app.ico;$(Root)\ui\assets\launcher-poster.jpg">
+      <LogicalName>OMM.UI.%(Filename)%(Extension)</LogicalName>
+    </UiAssets>
+    <WebViewAssets Include="$(Root)\vendor\webview2\Microsoft.Web.WebView2.Core.dll;$(Root)\vendor\webview2\Microsoft.Web.WebView2.WinForms.dll;$(Root)\vendor\webview2\WebView2Loader.dll">
+      <LogicalName>OMM.WebView2.%(Filename)%(Extension)</LogicalName>
+    </WebViewAssets>
+  </ItemGroup>
+  <Target Name="Build">
+    <MakeDir Directories="$(Out)" />
+    <Csc ToolPath="$(Framework)" ToolExe="csc.exe" Sources="@(AppSources)" References="@(References)" Resources="@(UiAssets);@(WebViewAssets)" OutputAssembly="$(Out)\ModManager.exe" TargetType="WinExe" Platform="x64" Optimize="true" TreatWarningsAsErrors="true" CodePage="65001" Win32Manifest="src\app.manifest" Win32Icon="ui\assets\app.ico" />
+    <Copy SourceFiles="src\ModManager.exe.config" DestinationFolder="$(Out)" />
+  </Target>
+  <Target Name="Test" DependsOnTargets="Build">
+    <Csc ToolPath="$(Framework)" ToolExe="csc.exe" Sources="@(LibrarySources);tests\HostSmokeTests.cs" References="$(Framework)\System.dll;$(Framework)\System.Core.dll;$(Framework)\System.Web.Extensions.dll" OutputAssembly="$(Out)\HostSmokeTests.exe" TargetType="Exe" Platform="x64" TreatWarningsAsErrors="true" CodePage="65001" />
+    <Exec Command="&quot;$(Out)\HostSmokeTests.exe&quot; &quot;$(Root)&quot;" />
+  </Target>
+</Project>

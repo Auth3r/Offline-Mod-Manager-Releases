@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+  >
+
+  <title>Offline MOD Manager</title>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<!-- ======================================================
+     本地 SVG 图标
+======================================================= -->
+
+<svg
+  class="icon-sprite"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+>
+  <defs>
+
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path d="m12 3 9 4.5-9 4.5-9-4.5Z"/>
+      <path d="m3 12 9 4.5 9-4.5"/>
+      <path d="m3 16.5 9 4.5 9-4.5"/>
+    </symbol>
+
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <path d="M4 6h16M4 12h16M4 18h16"/>
+      <path d="M8 3v6M16 9v6M10 15v6"/>
+    </symbol>
+
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11v5M12 7.5v.5"/>
+    </symbol>
+
+    <symbol id="i-folder" viewBox="0 0 24 24">
+      <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+      <path d="M3 10h18"/>
+    </symbol>
+
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4m-5 5 5-5 5 5"/>
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+    </symbol>
+
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 20 6v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6Z"/>
+      <path d="m8.5 12 2.4 2.4 4.6-5"/>
+    </symbol>
+
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+      <path d="M10 11v5M14 11v5"/>
+    </symbol>
+
+    <symbol id="i-grip" viewBox="0 0 24 24">
+      <g fill="currentColor" stroke="none">
+        <circle cx="9" cy="5" r="1.5"/>
+        <circle cx="15" cy="5" r="1.5"/>
+        <circle cx="9" cy="12" r="1.5"/>
+        <circle cx="15" cy="12" r="1.5"/>
+        <circle cx="9" cy="19" r="1.5"/>
+        <circle cx="15" cy="19" r="1.5"/>
+      </g>
+    </symbol>
+
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.5 4.5L19 7"/>
+    </symbol>
+
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6.5"/>
+      <path d="m16 16 4.5 4.5"/>
+    </symbol>
+
+    <symbol id="i-image" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="3"/>
+      <circle cx="8.5" cy="9" r="1.5"/>
+      <path d="m4 17 5-5 3 3 3-4 6 6"/>
+    </symbol>
+
+    <symbol id="i-box" viewBox="0 0 24 24">
+      <path d="m12 3 9 4.5v9L12 21l-9-4.5v-9Z"/>
+      <path d="m3 7.5 9 4.5 9-4.5M12 12v9"/>
+      <path d="m7.5 5.25 9 4.5"/>
+    </symbol>
+
+    <symbol id="i-reset" viewBox="0 0 24 24">
+      <path d="M3 11a9 9 0 1 1 2.6 7"/>
+      <path d="M3 5v6h6"/>
+    </symbol>
+
+    <symbol id="i-file" viewBox="0 0 24 24">
+      <path d="M6 3h8l5 5v13H6Z"/>
+      <path d="M14 3v5h5M9 12h7M9 16h7"/>
+    </symbol>
+
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+
+    <symbol id="i-save" viewBox="0 0 24 24">
+      <path d="M5 3h12l4 4v13H3V3Z"/>
+      <path d="M7 3v6h9V3M7 20v-7h10v7"/>
+    </symbol>
+
+    <symbol id="i-monitor" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="13" rx="2"/>
+      <path d="M12 17v4M8 21h8"/>
+    </symbol>
+
+    <symbol id="i-palette" viewBox="0 0 24 24">
+      <path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 2-2 3 3 0 0 0-1-2.2 2 2 0 0 1 1.4-3.4H18A3 3 0 0 0 21 10c0-4-4-7-9-7Z"/>
+      <circle cx="7.5" cy="10" r=".8"/>
+      <circle cx="11" cy="7" r=".8"/>
+      <circle cx="15" cy="7.5" r=".8"/>
+    </symbol>
+
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <polygon points="7 5 19 12 7 19 7 5"/>
+    </symbol>
+
+  </defs>
+</svg>
+
+<!-- ======================================================
+     应用主体
+======================================================= -->
+
+<div class="app">
+
+  <div class="backdrop" aria-hidden="true">
+    <div class="grid"></div>
+  </div>
+
+  <!-- 左侧导航 -->
+
+  <aside class="rail">
+
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="assets/game-icon.png" alt="">
+      </div>
+
+      <div class="brand-text">
+        <b>MOD Manager</b>
+        <span>OFFLINE</span>
+      </div>
+    </div>
+
+    <div class="rail-scroll">
+
+      <section class="rail-section">
+        <div class="rail-label">目标游戏</div>
+
+        <div
+          class="game-switcher"
+          id="game-switcher"
+          aria-label="切换目标游戏"
+        ></div>
+      </section>
+
+      <section class="rail-section">
+
+        <div class="rail-label">工作区</div>
+
+        <nav class="nav" aria-label="主导航">
+
+          <button
+            class="nav-item"
+            data-page="mods"
+            aria-current="page"
+          >
+            <svg><use href="#i-layers"/></svg>
+            <span>MOD 序列</span>
+          </button>
+
+          <button
+            class="nav-item"
+            data-page="paths"
+            aria-current="false"
+          >
+            <svg><use href="#i-gear"/></svg>
+            <span>路径与配置</span>
+          </button>
+
+          <button
+            class="nav-item"
+            data-page="about"
+            aria-current="false"
+          >
+            <svg><use href="#i-info"/></svg>
+            <span>适配器与关于</span>
+          </button>
+
+        </nav>
+
+      </section>
+
+      <section class="rail-section rail-status">
+
+        <div class="rail-label">运行状态</div>
+
+        <div class="rail-card" id="rail-status-card">
+
+          <div class="rail-row">
+            <span>当前游戏</span>
+            <b id="rail-game-name">—</b>
+          </div>
+
+          <div class="rail-row">
+            <span>客户端校验</span>
+            <b id="rail-client-state" class="dim">待配置</b>
+          </div>
+
+          <div class="rail-row">
+            <span>已部署文件</span>
+            <b id="rail-staged-count" class="dim">0</b>
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+    <footer class="rail-foot">
+      Offline MOD Manager · 狗屁王
+    </footer>
+
+  </aside>
+
+  <!-- 主工作区 -->
+
+  <div class="main">
+
+    <header class="topbar">
+
+      <div class="page-heading">
+        <span class="crumb" id="topbar-game-crumb">
+          OFFLINE
+        </span>
+
+        <h2 id="page-title">MOD 序列</h2>
+      </div>
+
+      <span class="chip off" id="client-chip">
+        <span class="dot idle"></span>
+        <span id="client-chip-text">待检测</span>
+      </span>
+
+      <div class="spacer"></div>
+
+      <div class="profile-bar">
+
+        <span class="profile-label">配置方案</span>
+
+        <select
+          id="profile-select"
+          class="select sm"
+          aria-label="配置方案"
+        ></select>
+
+        <button
+          class="btn ghost square"
+          id="btn-new-profile"
+          title="新建或另存配置方案"
+          aria-label="新建或另存配置方案"
+        >
+          <svg><use href="#i-plus"/></svg>
+        </button>
+
+        <button
+          class="btn ghost square"
+          id="btn-del-profile"
+          title="删除当前配置方案"
+          aria-label="删除当前配置方案"
+        >
+          <svg><use href="#i-trash"/></svg>
+        </button>
+
+      </div>
+
+    </header>
+
+    <main class="view" id="view">
+
+      <!-- ==================================================
+           MOD 工作台
+      =================================================== -->
+
+      <section
+        class="page"
+        id="page-mods"
+        aria-label="MOD 序列"
+      >
+
+        <!-- 部署控制台 -->
+
+        <div class="card command-bar">
+
+          <div class="command-summary">
+
+            <div class="command-left">
+
+              <div class="command-title">
+                <strong id="cmd-game-title">—</strong>
+                <span id="cmd-game-subtitle" class="muted"></span>
+              </div>
+
+              <div class="command-meta">
+
+                <span id="cmd-target-chip" class="target-path">
+                  <svg><use href="#i-folder"/></svg>
+                  <b id="cmd-target-path">未配置部署目录</b>
+                </span>
+
+                <span id="cmd-managed-chip" class="managed-count">
+                  已部署
+                  <b id="cmd-managed-count">0</b>
+                  项
+                </span>
+
+                <span id="launch-status-badge" class="chip off" hidden>
+                  <span class="dot idle"></span>
+                  <span id="launch-status-text">未运行</span>
+                </span>
+
+              </div>
+
+            </div>
+
+            <div
+              class="segmented"
+              id="hook-mode-picker"
+              role="group"
+              aria-label="挂载模式"
+              hidden
+            >
+              <button data-mode="off" aria-pressed="false">
+                关闭
+              </button>
+
+              <button data-mode="observe" aria-pressed="false">
+                观察
+              </button>
+
+              <button data-mode="apply" aria-pressed="true">
+                精确挂载
+              </button>
+            </div>
+
+          </div>
+
+          <div class="command-actions">
+
+            <div class="action-group">
+
+              <button class="btn ghost" id="btn-import">
+                <svg><use href="#i-upload"/></svg>
+                导入包/文件
+              </button>
+
+              <button class="btn ghost" id="btn-open-moddir">
+                <svg><use href="#i-folder"/></svg>
+                打开 MOD 目录
+              </button>
+
+            </div>
+
+            <div class="action-group deploy-group">
+
+              <button
+                class="btn danger"
+                id="btn-restore"
+                title="清理管理器已部署的 MOD 文件"
+              >
+                <svg><use href="#i-reset"/></svg>
+                清空还原原装
+              </button>
+
+              <button class="btn primary" id="btn-apply">
+                <svg><use href="#i-check"/></svg>
+                应用部署
+              </button>
+
+              <button class="btn primary" id="btn-launch-game" hidden>
+                <svg><use href="#i-play"/></svg>
+                启动游戏
+              </button>
+
+              <button class="btn danger" id="btn-stop-game" hidden>
+                <svg><use href="#i-reset"/></svg>
+                结束本局
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- 双栏工作台 -->
+
+        <div class="workbench-grid">
+
+          <!-- MOD 列表 -->
+
+          <section class="card library-card">
+
+            <div class="card-head">
+
+              <span class="icon">
+                <svg><use href="#i-layers"/></svg>
+              </span>
+
+              <h3>加载序列</h3>
+
+              <span class="count-badge" id="mod-count">0</span>
+
+              <div class="spacer"></div>
+
+              <span class="priority-hint">
+                从上到下 · 优先级递减
+              </span>
+
+            </div>
+
+            <div class="toolbar">
+
+              <label class="search-box">
+
+                <svg><use href="#i-search"/></svg>
+
+                <input
+                  type="search"
+                  class="input"
+                  id="search-input"
+                  placeholder="搜索名称、包名、角色或作者"
+                  aria-label="搜索 MOD"
+                  autocomplete="off"
+                >
+
+              </label>
+
+              <div
+                class="segmented sm"
+                id="status-filter"
+                role="group"
+                aria-label="状态筛选"
+              >
+                <button data-filter="all" aria-pressed="true">
+                  全部
+                </button>
+
+                <button data-filter="enabled" aria-pressed="false">
+                  已启用
+                </button>
+
+                <button data-filter="conflict" aria-pressed="false">
+                  有冲突
+                </button>
+              </div>
+
+            </div>
+
+            <div
+              class="category-bar"
+              id="category-bar"
+              aria-label="MOD 分类"
+            ></div>
+
+            <div class="list-divider"></div>
+
+            <div
+              class="mod-list"
+              id="mod-list"
+              aria-label="MOD 加载顺序"
+            ></div>
+
+            <div class="list-hint">
+
+              <svg><use href="#i-grip"/></svg>
+
+              <span>
+                拖动手柄调整顺序并自动保存，也可直接拖入文件导入。
+              </span>
+
+            </div>
+
+          </section>
+
+          <!-- 右侧检视台 -->
+
+          <aside class="inspector-stack">
+
+            <!-- 冲突信息 -->
+
+            <section class="card conflict-card" id="conflict-card" hidden>
+
+              <div class="card-head">
+
+                <span class="icon warn">
+                  <svg><use href="#i-shield"/></svg>
+                </span>
+
+                <h3>冲突与覆盖</h3>
+
+                <span
+                  class="count-badge warning-count"
+                  id="conflict-count"
+                >0</span>
+
+              </div>
+
+              <ul class="conflict-list" id="conflict-list"></ul>
+
+            </section>
+
+            <!-- MOD 详情 -->
+
+            <section class="card inspector-card" id="inspector-card">
+
+              <div class="card-head inspector-head">
+
+                <span class="icon">
+                  <svg><use href="#i-box"/></svg>
+                </span>
+
+                <h3 id="insp-title">MOD 详情</h3>
+
+                <div class="spacer"></div>
+
+                <button
+                  class="btn ghost square"
+                  id="btn-open-lib-item"
+                  title="打开此 MOD 的仓库目录"
+                  aria-label="打开此 MOD 的仓库目录"
+                  hidden
+                >
+                  <svg><use href="#i-folder"/></svg>
+                </button>
+
+                <button
+                  class="btn danger square"
+                  id="btn-delete-mod"
+                  title="删除此 MOD"
+                  aria-label="删除此 MOD"
+                  hidden
+                >
+                  <svg><use href="#i-trash"/></svg>
+                </button>
+
+              </div>
+
+              <!-- 尚未选择 -->
+
+              <div class="empty-box inspector-empty" id="insp-empty">
+
+                <div class="empty-icon">
+                  <svg><use href="#i-box"/></svg>
+                </div>
+
+                <strong>尚未选择 MOD</strong>
+
+                <p>
+                  从加载序列中选择一个 MOD，<br>
+                  即可查看预览与编辑信息。
+                </p>
+
+              </div>
+
+              <!-- 详情内容 -->
+
+              <div class="insp-body" id="insp-body" hidden>
+
+                <div class="preview-box" id="insp-preview-box">
+
+                  <img
+                    id="insp-preview-img"
+                    alt="MOD 预览图"
+                    draggable="false"
+                    hidden
+                  >
+
+                  <div
+                    class="preview-placeholder"
+                    id="insp-preview-empty"
+                  >
+                    <svg><use href="#i-image"/></svg>
+                    <span id="insp-preview-message">暂无预览图</span>
+                  </div>
+
+                  <button
+                    class="btn preview-btn sm"
+                    id="btn-set-preview"
+                  >
+                    <svg><use href="#i-image"/></svg>
+                    更换预览图
+                  </button>
+
+                </div>
+
+                <div class="form-grid">
+
+                  <label class="field">
+                    <span>显示名称</span>
+                    <input
+                      type="text"
+                      class="input"
+                      id="insp-name"
+                      autocomplete="off"
+                    >
+                  </label>
+
+                  <label class="field">
+                    <span>分类</span>
+                    <select class="select" id="insp-category"></select>
+                  </label>
+
+                  <label class="field">
+                    <span>作者</span>
+                    <input
+                      type="text"
+                      class="input"
+                      id="insp-author"
+                      placeholder="未填写"
+                    >
+                  </label>
+
+                  <label class="field">
+                    <span>版本</span>
+                    <input
+                      type="text"
+                      class="input"
+                      id="insp-version"
+                      placeholder="1.0.0"
+                    >
+                  </label>
+
+                  <label class="field">
+                    <span>目标角色</span>
+                    <input
+                      type="text"
+                      class="input"
+                      id="insp-char"
+                      placeholder="如：蕾雯"
+                    >
+                  </label>
+
+                  <label class="field">
+                    <span>目标槽位</span>
+                    <input
+                      type="text"
+                      class="input"
+                      id="insp-slot"
+                      placeholder="如：056"
+                    >
+                  </label>
+
+                </div>
+
+                <label class="field">
+                  <span>简介与备注</span>
+                  <textarea
+                    id="insp-notes"
+                    class="textarea"
+                    rows="2"
+                    placeholder="记录安装说明、适配版本或其他备注…"
+                  ></textarea>
+                </label>
+
+                <div class="inspector-save">
+
+                  <span
+                    id="insp-stem-meta"
+                    class="mono ellipsis"
+                  ></span>
+
+                  <button class="btn primary sm" id="btn-save-mod">
+                    <svg><use href="#i-save"/></svg>
+                    保存信息
+                  </button>
+
+                </div>
+
+                <details class="file-details" id="insp-file-details">
+
+                  <summary>
+
+                    <svg><use href="#i-file"/></svg>
+
+                    <span>文件与 SHA256 校验</span>
+
+                    <span class="count-badge" id="insp-file-count">
+                      0
+                    </span>
+
+                    <svg class="details-chevron">
+                      <use href="#i-chevron"/>
+                    </svg>
+
+                  </summary>
+
+                  <div class="file-list" id="insp-files"></div>
+
+                </details>
+
+              </div>
+
+            </section>
+
+          </aside>
+
+        </div>
+
+      </section>
+
+      <!-- ==================================================
+           路径与配置
+      =================================================== -->
+
+      <section
+        class="page settings-page"
+        id="page-paths"
+        aria-label="路径与配置"
+        hidden
+      >
+
+        <div class="card settings-card">
+
+          <div class="card-head">
+
+            <span class="icon">
+              <svg><use href="#i-folder"/></svg>
+            </span>
+
+            <h3 id="cfg-game-heading">游戏路径与部署设置</h3>
+
+          </div>
+
+          <div class="path-rows">
+
+            <div class="path-item">
+
+              <div class="setting-copy">
+                <div class="label">游戏主程序</div>
+                <div class="mono path sub" id="cfg-exe-path">
+                  未选择
+                </div>
+              </div>
+
+              <button class="btn ghost sm" id="btn-pick-exe">
+                选择主程序
+              </button>
+
+            </div>
+
+            <div class="path-item">
+
+              <div class="setting-copy">
+                <div class="label">MOD 部署目录</div>
+                <div class="mono path sub" id="cfg-target-path">
+                  未配置
+                </div>
+              </div>
+
+              <div class="flex wrap">
+
+                <button class="btn ghost sm" id="btn-pick-target">
+                  选择目录
+                </button>
+
+                <button class="btn ghost sm" id="btn-open-target">
+                  <svg><use href="#i-folder"/></svg>
+                  打开
+                </button>
+
+              </div>
+
+            </div>
+
+            <div class="path-item">
+
+              <div class="setting-copy">
+                <div class="label">本地 MOD 仓库</div>
+                <div class="mono path sub" id="cfg-lib-path">—</div>
+              </div>
+
+              <button class="btn ghost sm" id="btn-open-lib">
+                打开仓库
+              </button>
+
+            </div>
+
+            <div class="path-item" id="cfg-launch-entry-row">
+
+              <div class="setting-copy">
+                <div class="label">隔离启动入口（可选，用于一键挂载启动）</div>
+                <div class="mono path sub" id="cfg-launch-entry">
+                  未配置
+                </div>
+              </div>
+
+              <button class="btn ghost sm" id="btn-pick-launch-entry">
+                选择入口
+              </button>
+
+            </div>
+
+          </div>
+
+          <div class="row-item">
+
+            <div class="setting-copy">
+
+              <div class="t">部署文件优先级前缀</div>
+
+              <div class="d">
+                根据加载顺序添加
+                <code>999_</code> 至 <code>001_</code>
+                前缀，适用于按文件名排序加载的游戏。
+              </div>
+
+            </div>
+
+            <button
+              class="switch"
+              id="sw-order-prefix"
+              role="switch"
+              aria-label="部署文件优先级前缀"
+              aria-checked="false"
+            ></button>
+
+          </div>
+
+        </div>
+
+        <div class="card settings-card">
+
+          <div class="card-head">
+
+            <span class="icon indigo">
+              <svg><use href="#i-palette"/></svg>
+            </span>
+
+            <h3>外观与缩放</h3>
+
+          </div>
+
+          <div class="row-item">
+
+            <div class="setting-copy">
+              <div class="t">界面主题</div>
+              <div class="d">选择适合当前环境的界面配色。</div>
+            </div>
+
+            <div
+              class="segmented"
+              id="theme-picker"
+              role="group"
+              aria-label="界面主题"
+            >
+              <button data-theme="dark" aria-pressed="true">
+                深色
+              </button>
+
+              <button data-theme="light" aria-pressed="false">
+                浅色
+              </button>
+            </div>
+
+          </div>
+
+          <div class="row-item">
+
+            <div class="setting-copy">
+              <div class="t">界面缩放</div>
+              <div class="d">调整文字、控件与整体布局大小。</div>
+            </div>
+
+            <div
+              class="segmented"
+              id="zoom-picker"
+              role="group"
+              aria-label="界面缩放"
+            >
+              <button data-zoom="0.85" aria-pressed="false">85%</button>
+              <button data-zoom="1" aria-pressed="true">100%</button>
+              <button data-zoom="1.15" aria-pressed="false">115%</button>
+              <button data-zoom="1.25" aria-pressed="false">125%</button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ==================================================
+           关于
+      =================================================== -->
+
+      <section
+        class="page settings-page"
+        id="page-about"
+        aria-label="适配器与关于"
+        hidden
+      >
+
+        <div class="card settings-card">
+
+          <div class="about-brand">
+
+            <div class="brand-mark">
+              <img src="assets/game-icon.png" alt="">
+            </div>
+
+            <div>
+              <h3>Offline MOD Manager</h3>
+              <p class="dim">狗屁王</p>
+            </div>
+
+          </div>
+
+          <hr class="hr">
+
+          <div class="card-head">
+
+            <span class="icon">
+              <svg><use href="#i-monitor"/></svg>
+            </span>
+
+            <h3>游戏适配器</h3>
+
+          </div>
+
+          <div class="adapter-list" id="adapter-list"></div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- 底部状态栏 -->
+
+    <footer class="statusbar">
+
+      <span class="dot idle" id="footer-dot"></span>
+
+      <span class="ellipsis" id="footer-status">就绪</span>
+
+      <span class="status-separator"></span>
+
+      <span class="mono ellipsis" id="footer-path">—</span>
+
+      <div class="spacer"></div>
+
+      <span class="mono" id="footer-right"></span>
+
+    </footer>
+
+  </div>
+
+</div>
+
+<!-- ======================================================
+     外部文件拖入
+======================================================= -->
+
+<div class="drop-overlay" id="drop-overlay" hidden>
+
+  <div class="drop-box">
+
+    <div class="drop-icon">
+      <svg><use href="#i-upload"/></svg>
+    </div>
+
+    <h3>释放以导入 MOD</h3>
+
+    <p>
+      支持 ZIP、RAR、7Z、文件夹及完整三件套文件
+    </p>
+
+  </div>
+
+</div>
+
+<!-- ======================================================
+     导入确认
+======================================================= -->
+
+<div
+  class="modal"
+  id="import-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="import-title"
+  hidden
+>
+
+  <div class="modal-card">
+
+    <div class="card-head">
+
+      <span class="icon">
+        <svg><use href="#i-upload"/></svg>
+      </span>
+
+      <h3 id="import-title">确认导入 MOD</h3>
+
+      <div class="spacer"></div>
+
+      <button class="btn ghost sm" id="btn-import-cancel">
+        取消
+      </button>
+
+    </div>
+
+    <div id="import-items" class="import-items"></div>
+
+    <div class="row-end">
+
+      <button class="btn ghost" id="btn-import-close">
+        放弃
+      </button>
+
+      <button class="btn primary" id="btn-import-commit">
+        <svg><use href="#i-check"/></svg>
+        确认入库
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ======================================================
+     通用输入弹窗
+======================================================= -->
+
+<div
+  class="modal"
+  id="prompt-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="prompt-title"
+  hidden
+>
+
+  <div class="modal-card sm">
+
+    <h3 id="prompt-title">新建</h3>
+
+    <input
+      type="text"
+      id="prompt-input"
+      class="input"
+      placeholder="请输入名称…"
+      aria-labelledby="prompt-title"
+      autocomplete="off"
+    >
+
+    <div class="row-end">
+
+      <button class="btn ghost" id="btn-prompt-cancel">
+        取消
+      </button>
+
+      <button class="btn primary" id="btn-prompt-ok">
+        确定
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<div
+  class="toast-host"
+  id="toast-host"
+  role="status"
+  aria-live="polite"
+></div>
+
+<script src="app.js"></script>
+
+</body>
+</html>

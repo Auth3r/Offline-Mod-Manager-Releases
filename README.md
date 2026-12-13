@@ -1,0 +1,27 @@
+# Offline MOD Manager
+
+独立的多游戏离线 MOD 管理器客户端（不依赖 TFD 启动器即可独立运行）。
+
+## 核心特性
+
+- **多游戏适配器架构**（`games/*.json` + `backend/adapters/`）：
+  - 首发适配 **TFD Offline**（内置 `773919` / `782063` 10-Hook PE 签名核验 + `.pak/.utoc/.ucas` 三件套冲突与槽位覆盖检测）；
+  - 预留 **VD Offline** 及通用目录型游戏适配器，可独立配置主程序路径、MOD 部署目录、支持格式与前缀排序。
+- **拖拽加载优先级 + 配置方案持久化**（`data/profiles/<game_id>/`）：
+  - 列表左侧抓手 `⋮⋮` 支持直接指针拖拽调整优先顺序，即时保存；
+  - 支持新建、克隆、切换、删除多套配置方案。
+- **分类筛选 + 全窗口拖拽导入**：
+  - 支持自定义分类标签；
+  - 支持拖入 `.zip` / `.rar` / `.7z` 压缩包、文件夹或散装三件套（`.zip` 内置支持，`.rar`/`.7z` 自动检测本机 `7z` / `UnRAR` / `WinRAR`）。
+- **纯净还原保障**：
+  - 仅操作 `.mod-manager-managed.json` 登记文件，支持一键清空并还原纯净原装。
+
+## 构建与运行
+
+```powershell
+# 编译独立桌面程序 bin\ModManager.exe 并运行 C# 宿主冒烟测试
+.\build.cmd /t:Test
+
+# 运行 Python 后端单元测试
+python -B -X utf8 -m unittest discover -s tests -p "test_*.py" -v
+```
