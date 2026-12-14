@@ -244,8 +244,8 @@ namespace OfflineModManager
                     using (var dlg = new FolderBrowserDialog())
                     {
                         dlg.Description = L(
-                            "选择目标 MOD 部署目录（如 UserDir\\Saved\\Paks 或 Mods）",
-                            "Select target MOD deploy directory (e.g. UserDir\\Saved\\Paks or Mods)");
+                            "选择目标 MOD 部署目录（TFD 请直接选下方“隔离启动入口”自动识别 UserDir\\Saved\\Paks；勿选游戏本体 M1\\Saved\\Paks）",
+                            "Select MOD deploy directory (For TFD, select Launch Entry below to auto-detect UserDir\\Saved\\Paks; do NOT select game root M1\\Saved\\Paks)");
                         if (dlg.ShowDialog(this) != DialogResult.OK) return;
                         var resp = await bridge.CallAsync("set-game-paths", new Dictionary<string, object> { { "target_mod_dir", dlg.SelectedPath } });
                         PushStateResponse(resp, L("已更新目标 MOD 目录", "Target MOD directory updated"));
@@ -262,7 +262,7 @@ namespace OfflineModManager
                             "Select isolated launcher entry directory (must contain offline_entry.py and runtime\\python.exe)");
                         if (dlg.ShowDialog(this) != DialogResult.OK) return;
                         var resp = await bridge.CallAsync("set-game-paths", new Dictionary<string, object> { { "launch_entry_dir", dlg.SelectedPath } });
-                        PushStateResponse(resp, L("已更新启动入口目录", "Launch entry directory updated"));
+                        PushStateResponse(resp, L("已更新启动入口并自动同步主程序与 UserDir\\Saved\\Paks", "Launch entry updated and paths auto-synced"));
                     }
                     return;
                 }

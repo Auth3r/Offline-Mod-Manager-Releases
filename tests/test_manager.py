@@ -291,6 +291,65 @@ class OfflineModManagerTests(unittest.TestCase):
             st3 = svc2.handle("set-ui-prefs", {"language": "zh-CN"})["state"]
             self.assertEqual(st3["language"], "zh-CN")
 
+    def test_tfd_entry_auto_resolves_userdir_and_heals_dead_m1_saved_paks(self):
+        from contextlib import closing
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_isolated_root(tmp)
+            svc = ModManagerService(root)
+            fake_exe = Path(tmp) / "GameRoot" / "M1" / "Binaries" / "Win64" / "M1-Win64-Shipping.exe"
+            fake_exe.parent.mkdir(parents=True)
+            fake_exe.write_bytes(b"MZ")
+
+            # Picking M1-Win64-Shipping.exe for TFD must NOT auto-fill dead M1\Saved\Paks
+            st_exe = svc.handle("set-game-paths", {"game_exe": str(fake_exe)})["state"]
+            self.assertEqual(st_exe["game_state"]["target_mod_dir"], "")
+
+            # Simulate an already-broken old config with dead M1\Saved\Paks and stale managed files
+            dead_paks = fake_exe.parent.parent.parent / "Saved" / "Paks"
+            dead_paks.mkdir(parents=True)
+            stale_pak = dead_paks / "Broken_P.pak"
+            stale_pak.write_bytes(b"stale")
+            vanilla_keep = dead_paks / "VanillaMarker.txt"
+            vanilla_keep.write_text("keep", encoding="utf-8")
+            (dead_paks / ".mod-manager-managed.json").write_text(
+                json.dumps({"schema": "omm.managed.v1", "managed_files": ["Broken_P.pak"]}),
+                encoding="utf-8",
+            )
+            svc.handle("set-game-paths", {"target_mod_dir": str(dead_paks)})
+
+            # apply-mods to dead M1\Saved\Paks must reject instead of silently mis-deploying
+            with self.assertRaises(ManagerError):
+                svc.handle("apply-mods")
+
+            # Setting a real TFD launcher entry resolves UserDir\Saved\Paks and heals stale M1\Saved\Paks
+            aid = "a" * 32
+            entry = Path(tmp) / "TFD-Offline"
+            (entry / "runtime").mkdir(parents=True)
+            (entry / "config").mkdir(parents=True)
+            save_dir = Path(tmp) / "Saves" / "Slot1"
+            save_dir.mkdir(parents=True)
+            with closing(sqlite3.connect(save_dir / "launcher-accounts.sqlite3")) as db:
+                db.execute("CREATE TABLE launcher_accounts (account_id TEXT, username TEXT)")
+                db.execute("INSERT INTO launcher_accounts VALUES (?, ?)", (aid, "Player"))
+                db.commit()
+            (entry / "runtime" / "python.exe").write_bytes(b"MZ")
+            (entry / "offline_entry.py").write_text(
+                "TARGET_SHA='afac4167bf8cb66ad17695795c083bf979fe9db736748c8dd14d1a2b14933919'\n",
+                encoding="utf-8",
+            )
+            (entry / "config" / "runtime.local.xml").write_text(
+                f"<OfflineRuntimeSettings><ClientExecutable>{fake_exe}</ClientExecutable>"
+                f"<SaveDirectory>{save_dir}</SaveDirectory></OfflineRuntimeSettings>",
+                encoding="utf-8",
+            )
+
+            st_entry = svc.handle("set-game-paths", {"launch_entry_dir": str(entry)})["state"]
+            expected_paks = (entry / "data" / "client" / "782063" / "accounts" / aid / "Saved" / "Paks").resolve()
+            self.assertEqual(Path(st_entry["game_state"]["target_mod_dir"]).resolve(), expected_paks)
+            self.assertFalse(stale_pak.exists())
+            self.assertTrue(vanilla_keep.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -180,6 +180,12 @@ if hook_mode in ("observe", "apply") and mount_session_str and observer_js_str:
         userdirs = [s.split("=", 1)[1] for s in args[1:] if isinstance(s, str) and s.startswith("-UserDir=")]
         if len(userdirs) != 1 or not Path(userdirs[0]).resolve().is_relative_to(allowed_user_root):
             raise RuntimeError("Game -UserDir must sit inside isolated launcher data root")
+        if mods:
+            actual_user_paks = (Path(userdirs[0]).resolve() / "Saved" / "Paks").resolve()
+            mismatched = [Path(m["pak_path"]).resolve().parent for m in mods if Path(m["pak_path"]).resolve().parent != actual_user_paks]
+            if mismatched:
+                record_mount({{"stage": "userdir_mismatch", "actual_user_paks": str(actual_user_paks), "staged_pak_dir": str(mismatched[0])}})
+                raise RuntimeError(f"MOD 部署目录与启动器实际 -UserDir 不一致，游戏不会读取当前部署文件。请将部署目录设为: {{actual_user_paks}}")
         if hook_mode == "apply":
             for mod in mods:
                 for key, ext in (("pak_path", ".pak"), ("utoc_path", ".utoc"), ("ucas_path", ".ucas")):

@@ -134,7 +134,7 @@
       'cfg.openDir': '打开',
       'cfg.libLabel': '本地 MOD 仓库',
       'cfg.openLib': '打开仓库',
-      'cfg.launchEntryLabel': '隔离启动入口（可选，用于一键挂载启动）',
+      'cfg.launchEntryLabel': '隔离启动入口（选启动器根目录后将自动识别主程序与 UserDir\\Saved\\Paks）',
       'cfg.pickEntry': '选择入口',
       'cfg.orderPrefixTitle': '部署文件优先级前缀',
       'cfg.orderPrefixDesc': '根据加载顺序添加 <code>999_</code> 至 <code>001_</code> 前缀，适用于按文件名排序加载的游戏。',
@@ -170,6 +170,7 @@
       'launch.gameStarted': '游戏运行中 PID {pid}',
       'launch.observerReady': '10/10 Hook 已注入，等待游戏读包',
       'launch.mountAccepted': '已放行挂载: {modId}',
+      'launch.mountRejected': '挂载未通过: {modId}',
       'launch.stopping': '正在结束本局…',
       'launch.failed': '启动失败',
       'launch.exited': '已退出 (码 {code})',
@@ -288,7 +289,7 @@
       'cfg.openDir': 'Open',
       'cfg.libLabel': 'Local MOD Library',
       'cfg.openLib': 'Open Library',
-      'cfg.launchEntryLabel': 'Isolated Launch Entry (Optional, for one-click launch & mount)',
+      'cfg.launchEntryLabel': 'Isolated Launch Entry (Selecting launcher root auto-detects EXE & UserDir\\Saved\\Paks)',
       'cfg.pickEntry': 'Select Entry',
       'cfg.orderPrefixTitle': 'Load Order Filename Prefix',
       'cfg.orderPrefixDesc': 'Prepends <code>999_</code> to <code>001_</code> prefixes based on load order for filename-sorted games.',
@@ -324,6 +325,7 @@
       'launch.gameStarted': 'Game running PID {pid}',
       'launch.observerReady': '10/10 Hooks active, awaiting pak mount',
       'launch.mountAccepted': 'Mount allowed: {modId}',
+      'launch.mountRejected': 'Mount rejected: {modId}',
       'launch.stopping': 'Stopping session…',
       'launch.failed': 'Launch Failed',
       'launch.exited': 'Exited (code {code})',
@@ -857,12 +859,18 @@
 
     if (kind === 'mount-event') {
       badge.hidden = false;
-      badge.className = 'chip ok';
-      dot.className = 'dot ok';
       if (status.stage === 'observer_ready') {
+        badge.className = 'chip ok';
+        dot.className = 'dot ok';
         text.textContent = t('launch.observerReady');
-      } else if (status.stage === 'mount_leave' && status.accepted) {
+      } else if (status.stage === 'mount_leave' && status.accepted === true) {
+        badge.className = 'chip ok';
+        dot.className = 'dot ok';
         text.textContent = t('launch.mountAccepted', { modId: status.mod_id || 'MOD' });
+      } else if (status.stage === 'mount_leave' && status.accepted === false) {
+        badge.className = 'chip err';
+        dot.className = 'dot err';
+        text.textContent = t('launch.mountRejected', { modId: status.mod_id || 'MOD' });
       }
       return;
     }

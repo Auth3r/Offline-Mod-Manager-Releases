@@ -1,7 +1,11 @@
 """TFD-Offline adapter: 773919/782063 10-hook PE verification + triad staging + mount config."""
+from contextlib import closing
 import json
 from pathlib import Path
+import re
+import sqlite3
 import struct
+import xml.etree.ElementTree as ET
 
 from core.models import (
     ArchiveImportError,
@@ -97,6 +101,30 @@ def _find_readme_text(folder: Path) -> str:
     return ""
 
 
+def is_game_root_saved_paks(target_dir: str | Path, game_exe: str = "") -> bool:
+    """Return True if target_dir points to the game install's M1\\Saved\\Paks instead of an isolated UserDir."""
+    raw = str(target_dir or "").strip()
+    if not raw:
+        return False
+    tp = Path(raw)
+    if game_exe:
+        ep = Path(game_exe)
+        if ep.parent.name.lower() == "win64" and ep.parent.parent.name.lower() == "binaries":
+            dead_paks = ep.parent.parent.parent / "Saved" / "Paks"
+            try:
+                if tp.resolve() == dead_paks.resolve():
+                    return True
+            except OSError:
+                if str(tp).casefold() == str(dead_paks).casefold():
+                    return True
+    parts = [p.lower() for p in tp.parts]
+    # Isolated launcher user dirs always sit under ...\accounts\<32-hex>\Saved\Paks
+    if len(parts) >= 3 and parts[-3:] == ["m1", "saved", "paks"]:
+        if "accounts" not in parts:
+            return True
+    return False
+
+
 class TFDAdapter(GameAdapter):
     def __init__(self, definition: dict, adapters_dir: Path):
         super().__init__(definition, adapters_dir)
@@ -143,6 +171,106 @@ class TFDAdapter(GameAdapter):
             "profile": prof,
             "message": f"已通过 {prof['revision']}（Build {prof.get('steam_build', '')}）10/10 Hook 校验",
         }
+
+    def resolve_launch_entry_context(self, entry_dir: str | Path, *, client_revision: str = "") -> dict:
+        """Read-only discovery of game_exe, active account_id, and actual UE -UserDir\\Saved\\Paks."""
+        ctx = {
+            "game_exe": "",
+            "save_dir": "",
+            "account_id": "",
+            "revision": str(client_revision or "").strip(),
+            "user_dir": "",
+            "user_paks_dir": "",
+            "error": "",
+        }
+        raw_entry = str(entry_dir or "").strip()
+        if not raw_entry:
+            return ctx
+        ep = Path(raw_entry)
+        try:
+            ensure_no_symlink(ep, "launch_entry_dir")
+            entry_resolved = ep.resolve(strict=True)
+        except (ManagerError, OSError) as exc:
+            ctx["error"] = str(exc)
+            return ctx
+
+        xml_path = entry_resolved / "config" / "runtime.local.xml"
+        if not xml_path.is_file() or xml_path.is_symlink():
+            ctx["error"] = "缺少 config\\runtime.local.xml"
+            return ctx
+        try:
+            raw = xml_path.read_bytes()
+            if len(raw) > 65536 or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+                ctx["error"] = "runtime.local.xml 格式无效"
+                return ctx
+            doc = ET.fromstring(raw)
+        except (OSError, ET.ParseError) as exc:
+            ctx["error"] = f"无法读取 runtime.local.xml: {exc}"
+            return ctx
+        if doc.tag != "OfflineRuntimeSettings":
+            return ctx
+
+        def _resolve_xml_path(tag: str) -> Path | None:
+            val = (doc.findtext(tag) or "").strip()
+            if not val:
+                return None
+            p = Path(val)
+            return (p if p.is_absolute() else (entry_resolved / p))
+
+        exe_p = _resolve_xml_path("ClientExecutable")
+        if exe_p and exe_p.is_file() and not exe_p.is_symlink():
+            ctx["game_exe"] = str(exe_p.resolve())
+            if not ctx["revision"]:
+                inspected = self.inspect_game_executable(ctx["game_exe"])
+                if inspected.get("revision"):
+                    ctx["revision"] = str(inspected["revision"])
+
+        if not ctx["revision"]:
+            offline_py = entry_resolved / "offline_entry.py"
+            if offline_py.is_file() and not offline_py.is_symlink():
+                try:
+                    py_txt = offline_py.read_text(encoding="utf-8", errors="ignore")
+                    m = re.search(r"""TARGET_SHA\s*=\s*['"]([0-9a-fA-F]{64})['"]""", py_txt)
+                    if m:
+                        prof = self._load_profiles().get(m.group(1).lower())
+                        if prof and prof.get("revision"):
+                            ctx["revision"] = str(prof["revision"])
+                except OSError:
+                    pass
+
+        if not ctx["revision"]:
+            client_root = entry_resolved / "data" / "client"
+            if client_root.is_dir():
+                revs = [d.name for d in sorted(client_root.iterdir()) if d.is_dir() and d.name in ("773919", "782063")]
+                if len(revs) == 1:
+                    ctx["revision"] = revs[0]
+
+        save_p = _resolve_xml_path("SaveDirectory")
+        if not save_p or not save_p.is_dir() or save_p.is_symlink():
+            ctx["error"] = "runtime.local.xml 中 SaveDirectory 未配置或不存在"
+            return ctx
+        ctx["save_dir"] = str(save_p.resolve())
+
+        acc_db = save_p / "launcher-accounts.sqlite3"
+        if not acc_db.is_file() or acc_db.is_symlink():
+            ctx["error"] = "存档目录缺少 launcher-accounts.sqlite3"
+            return ctx
+        try:
+            with closing(sqlite3.connect(acc_db.as_uri() + "?mode=ro", uri=True)) as db:
+                rows = db.execute("SELECT account_id FROM launcher_accounts").fetchall()
+        except sqlite3.Error as exc:
+            ctx["error"] = f"无法读取账号库: {exc}"
+            return ctx
+        if len(rows) != 1 or not re.fullmatch(r"[0-9a-f]{32}", str(rows[0][0] or "")):
+            ctx["error"] = "存档账号标识无效或不唯一"
+            return ctx
+        aid = str(rows[0][0])
+        ctx["account_id"] = aid
+        if ctx["revision"]:
+            user_dir = entry_resolved / "data" / "client" / ctx["revision"] / "accounts" / aid
+            ctx["user_dir"] = str(user_dir.resolve())
+            ctx["user_paks_dir"] = str((user_dir / "Saved" / "Paks").resolve())
+        return ctx
 
     def inspect_import_candidates(self, source_dir: Path) -> list[dict]:
         sdir = Path(source_dir).resolve(strict=True)

@@ -13,6 +13,7 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from adapters import build_adapter  # noqa: E402
+from adapters.tfd_offline import is_game_root_saved_paks  # noqa: E402
 from core.archive_importer import prepare_import_workspace  # noqa: E402
 from core.models import (  # noqa: E402
     DEFAULT_CATEGORIES,
@@ -88,12 +89,65 @@ class ModManagerService:
             ordered.append(mod)
         return ordered
 
+    def _sync_tfd_entry(
+        self,
+        cfg: dict,
+        gid: str,
+        gstate: dict,
+        adapter,
+        *,
+        force_replace_stale: bool = False,
+    ) -> dict:
+        if not hasattr(adapter, "resolve_launch_entry_context"):
+            return {}
+        entry_raw = str(gstate.get("launch_entry_dir") or "").strip()
+        if not entry_raw:
+            return {}
+        client_rev = ""
+        if gstate.get("game_exe"):
+            st = adapter.inspect_game_executable(gstate.get("game_exe", ""))
+            client_rev = str(st.get("revision") or "")
+        ctx = adapter.resolve_launch_entry_context(entry_raw, client_revision=client_rev)
+        changed = False
+        if ctx.get("game_exe") and not str(gstate.get("game_exe") or "").strip():
+            gstate["game_exe"] = ctx["game_exe"]
+            changed = True
+
+        user_paks = str(ctx.get("user_paks_dir") or "").strip()
+        cur_target = str(gstate.get("target_mod_dir") or "").strip()
+        if user_paks:
+            should_switch = not cur_target or is_game_root_saved_paks(cur_target, str(gstate.get("game_exe") or ""))
+            if not should_switch and force_replace_stale and cur_target:
+                try:
+                    entry_resolved = Path(entry_raw).resolve()
+                    cur_resolved = Path(cur_target).resolve()
+                    if not cur_resolved.is_relative_to(entry_resolved):
+                        should_switch = True
+                except OSError:
+                    should_switch = True
+            if should_switch and cur_target != user_paks:
+                if cur_target:
+                    old_p = Path(cur_target)
+                    try:
+                        same_dest = old_p.resolve() == Path(user_paks).resolve()
+                    except OSError:
+                        same_dest = False
+                    if not same_dest and old_p.is_dir() and not old_p.is_symlink() and (old_p / ".mod-manager-managed.json").is_file():
+                        adapter.restore_clean(old_p)
+                gstate["target_mod_dir"] = user_paks
+                changed = True
+
+        if changed:
+            self.config_store.save(cfg)
+        return ctx
+
     def get_state(self) -> dict:
         cfg = self.config_store.load()
         gid = cfg["active_game_id"]
         gdef = self.config_store.games[gid]
         gstate = self.config_store.game_state(cfg, gid)
         adapter = self._adapter(gid)
+        self._sync_tfd_entry(cfg, gid, gstate, adapter)
 
         lib_dir = Path(gstate["mod_library_dir"])
         library_mods, load_errors = self._discover_library(gid, lib_dir, adapter)
@@ -319,7 +373,7 @@ class ModManagerService:
             if "game_exe" in data:
                 exe_val = str(data["game_exe"] or "").strip()
                 gstate["game_exe"] = exe_val
-                if exe_val and not gstate.get("target_mod_dir"):
+                if exe_val and not gstate.get("target_mod_dir") and not self.config_store.games[gid].get("supports_launch"):
                     exe_p = Path(exe_val)
                     if exe_p.parent.name.lower() == "win64" and exe_p.parent.parent.name.lower() == "binaries":
                         m1_dir = exe_p.parent.parent.parent
@@ -343,6 +397,7 @@ class ModManagerService:
             if "order_prefix_mode" in data:
                 gstate["order_prefix_mode"] = bool(data["order_prefix_mode"])
             self.config_store.save(cfg)
+            self._sync_tfd_entry(cfg, gid, gstate, adapter, force_replace_stale=("launch_entry_dir" in data))
             return {"ok": True, "state": self.get_state()}
 
         if action == "inspect-import":
@@ -465,12 +520,24 @@ class ModManagerService:
             if not client_status.get("verified"):
                 raise ManagerError(client_status.get("message") or "请先在配置中选择已通过校验的游戏主程序")
 
+            entry_ctx = self._sync_tfd_entry(cfg, gid, gstate, adapter)
             hook_mode = gstate.get("hook_mode", "off")
             target_dir = str(gstate.get("target_mod_dir") or "").strip()
             if not target_dir:
                 raise ManagerError("请先配置当前游戏的 MOD 部署目录")
             target_p = Path(target_dir)
             ensure_no_symlink(target_p, "target_mod_dir")
+            expected_user_paks = str(entry_ctx.get("user_paks_dir") or "").strip()
+            if hook_mode in ("observe", "apply"):
+                if is_game_root_saved_paks(target_p, str(gstate.get("game_exe") or "")):
+                    raise ManagerError(
+                        "当前 MOD 部署目录指向游戏本体 M1\\Saved\\Paks，但 TFD 离线启动器使用 -UserDir 隔离目录，游戏不会从此目录读包。"
+                        + (f"请改设为: {expected_user_paks}" if expected_user_paks else "请在“路径与配置”重新选择隔离启动入口自动识别。")
+                    )
+                if expected_user_paks and target_p.resolve() != Path(expected_user_paks).resolve():
+                    raise ManagerError(
+                        f"MOD 部署目录与启动器当前 -UserDir 不一致！启动器实际读取: {expected_user_paks}，当前部署目录为: {target_dir}。请更新部署目录后重新点击“应用部署”。"
+                    )
 
             mount_session_str = ""
             mod_count = 0
@@ -515,12 +582,15 @@ class ModManagerService:
             }
 
         if action == "apply-mods":
+            self._sync_tfd_entry(cfg, gid, gstate, adapter)
             target_dir = str(gstate.get("target_mod_dir") or "").strip()
             if not target_dir:
-                raise ManagerError("请先在顶部或设置中指定当前游戏的 MOD 存放目录")
+                raise ManagerError("请先在“路径与配置”中选择当前游戏的 MOD 部署目录或隔离启动入口")
             ordered = self._ordered_mods(lib_mods, profile)
             enabled = [m for m in ordered if m["enabled"]]
             client_status = adapter.inspect_game_executable(gstate.get("game_exe", ""))
+            if hasattr(adapter, "resolve_launch_entry_context") and is_game_root_saved_paks(target_dir, str(gstate.get("game_exe") or "")):
+                raise ManagerError("TFD 离线版使用独立 UserDir，不能将 MOD 部署到游戏本体 M1\\Saved\\Paks；请先选择下方的“隔离启动入口”自动定位 UserDir\\Saved\\Paks")
             result = adapter.apply_mods(
                 enabled,
                 Path(target_dir),
