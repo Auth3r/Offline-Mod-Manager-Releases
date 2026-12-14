@@ -175,7 +175,15 @@ class ModManagerService:
         managed_state = read_managed_state(Path(target_dir)) if target_dir else {"managed_files": [], "applied_mods": []}
         categories = list(dict.fromkeys([*(gstate.get("custom_categories") or []), *(gdef.get("default_categories") or DEFAULT_CATEGORIES)]))
 
+        app_version = ""
+        try:
+            from core import updater as _updater
+            app_version = str(_updater.load_version_info().get("version") or "")
+        except Exception:
+            app_version = ""
+
         return {
+            "app_version": app_version,
             "active_game_id": gid,
             "theme": cfg.get("theme", "dark"),
             "zoom": float(cfg.get("zoom", 1.0)),
@@ -610,6 +618,48 @@ class ModManagerService:
         raise ManagerError(f"未知操作: {action}")
 
 
+UPDATE_ACTIONS = frozenset({
+    "check-update",
+    "prepare-update",
+    "consume-update-result",
+})
+
+
+def dispatch_request(action: str, payload: dict | None, app_root: Path) -> dict:
+    payload = payload or {}
+    if not isinstance(payload, dict):
+        raise ManagerError("请求参数必须为 JSON 对象")
+
+    if action == "apply-update":
+        return {"ok": False, "error_code": "host_only_action", "error": "apply-update 仅允许由宿主协调执行"}
+
+    if action in UPDATE_ACTIONS:
+        from core import updater
+
+        try:
+            if action == "check-update":
+                if any(k not in ("manual",) for k in payload.keys()):
+                    raise updater.UpdateError("invalid_request", "Unexpected fields in check-update payload")
+                return updater.check_update()
+            if action == "prepare-update":
+                if set(payload.keys()) != {"expected_version", "expected_manifest_sha256"}:
+                    raise updater.UpdateError("invalid_request", "prepare-update requires exact expected_version and expected_manifest_sha256")
+                return updater.prepare_update(
+                    app_root,
+                    expected_version=str(payload["expected_version"]),
+                    expected_manifest_sha256=str(payload["expected_manifest_sha256"]),
+                )
+            if action == "consume-update-result":
+                if payload:
+                    raise updater.UpdateError("invalid_request", "consume-update-result takes no payload fields")
+                return {"ok": True, "result": updater.consume_update_result(app_root)}
+        except updater.UpdateError as exc:
+            return {"ok": False, "error_code": exc.code, "error": exc.message, "error_type": "UpdateError"}
+
+    svc = ModManagerService(app_root)
+    return svc.handle(action, payload)
+
+
 def main(argv=None) -> int:
     try:
         raw = sys.stdin.read()
@@ -619,8 +669,7 @@ def main(argv=None) -> int:
         requested_root = req.get("app_root")
         if requested_root is not None and Path(str(requested_root)).resolve() != EXPECTED_APP_ROOT:
             raise PermissionError("拒绝访问非当前管理器根目录")
-        svc = ModManagerService(EXPECTED_APP_ROOT)
-        resp = svc.handle(req.get("action", "get-state"), req.get("payload"))
+        resp = dispatch_request(str(req.get("action") or "get-state"), req.get("payload"), EXPECTED_APP_ROOT)
         print(json.dumps(resp, ensure_ascii=False))
         return 0
     except ManagerError as exc:

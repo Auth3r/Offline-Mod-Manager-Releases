@@ -5,6 +5,8 @@ obj/
 # Local user config, installed MOD binaries, profiles, and WebView2 runtime cache
 data/
 runtime/
+.omm-update/
+dist/
 
 # Python caches
 __pycache__/

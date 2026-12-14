@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -12,19 +13,32 @@ namespace OfflineModManager
     {
         private readonly string appRoot;
         private readonly bool selfTest;
+        private readonly bool postUpdate;
         private readonly PythonBridge bridge;
+        private readonly PythonBridge updateBridge;
+        private readonly UpdateHost updateHost;
         private readonly WebViewHost webView;
         private readonly LaunchCoordinator launchCoordinator = new LaunchCoordinator();
-        private readonly System.Threading.SemaphoreSlim uiActionGate = new System.Threading.SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim uiActionGate = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim updateGate = new SemaphoreSlim(1, 1);
+        private readonly CancellationTokenSource updateCts = new CancellationTokenSource();
         private Dictionary<string, object> latestState;
+        private Dictionary<string, object> updateCandidate;
+        private bool updateCheckStarted;
+        private bool updatePreparing;
+        private bool updateHandoff;
+        private bool closing;
         internal int SelfTestExitCode { get; private set; }
 
-        internal MainWindow(string appRoot, bool selfTest = false)
+        internal MainWindow(string appRoot, bool selfTest = false, bool postUpdate = false)
         {
             this.appRoot = appRoot;
             this.selfTest = selfTest;
+            this.postUpdate = postUpdate;
             this.SelfTestExitCode = 1;
             this.bridge = new PythonBridge(appRoot);
+            this.updateBridge = new PythonBridge(appRoot, this.bridge.PythonExecutable);
+            this.updateHost = new UpdateHost(appRoot, this.bridge.PythonExecutable);
             this.webView = new WebViewHost();
 
             Text = "Offline MOD Manager";
@@ -92,6 +106,8 @@ namespace OfflineModManager
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            closing = true;
+            try { updateCts.Cancel(); } catch (Exception) { }
             try
             {
                 launchCoordinator.Dispose();
@@ -173,6 +189,35 @@ namespace OfflineModManager
 
         private async Task HandleMessageAsync(string action, Dictionary<string, object> payload, string[] droppedPaths)
         {
+            // Intercept updater & external link actions BEFORE uiActionGate so slow checks never block normal UI
+            if (action == "check-update")
+            {
+                await CheckUpdateAsync(true);
+                return;
+            }
+            if (action == "apply-update")
+            {
+                await ApplyUpdateAsync();
+                return;
+            }
+            if (action == "open-update-link")
+            {
+                string target = payload != null && payload.ContainsKey("target") ? Convert.ToString(payload["target"]) : "";
+                OpenUpdateLink(target);
+                return;
+            }
+            if (action == "prepare-update" || action == "consume-update-result")
+            {
+                webView.Send(new { type = "toast", error = true, message = L("内部更新接口不可直接调用", "Internal update action rejected") });
+                return;
+            }
+
+            if (updatePreparing || updateHandoff)
+            {
+                webView.Send(new { type = "toast", error = true, message = L("正在准备更新，请稍候…", "Preparing update, please wait…") });
+                return;
+            }
+
             await uiActionGate.WaitAsync();
             try
             {
@@ -188,6 +233,11 @@ namespace OfflineModManager
                             Console.WriteLine("SELF_TEST_WEBVIEW_OK");
                         }
                         Close();
+                    }
+                    else if (!updateCheckStarted)
+                    {
+                        updateCheckStarted = true;
+                        StartStartupUpdatesSafely();
                     }
                     return;
                 }
@@ -429,6 +479,282 @@ namespace OfflineModManager
                 Directory.CreateDirectory(fullDir);
             }
             Process.Start("explorer.exe", fullDir);
+        }
+
+        private void SendUpdateStatus(string status, bool manual, object updateObj = null, string errorCode = null)
+        {
+            if (IsDisposed || closing) return;
+            try
+            {
+                Action sendAction = delegate
+                {
+                    if (IsDisposed || closing) return;
+                    webView.Send(new
+                    {
+                        type = "update-status",
+                        status = status,
+                        manual = manual,
+                        update = updateObj,
+                        error_code = errorCode
+                    });
+                };
+                if (InvokeRequired) BeginInvoke(sendAction);
+                else sendAction();
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+
+        private async void StartStartupUpdatesSafely()
+        {
+            try
+            {
+                await ConsumeUpdateResultAsync();
+                if (closing || updateCts.IsCancellationRequested) return;
+                if (!postUpdate)
+                {
+                    await Task.Delay(1500, updateCts.Token);
+                }
+                if (closing || updateCts.IsCancellationRequested) return;
+                await CheckUpdateAsync(false);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception) { }
+        }
+
+        private async Task ConsumeUpdateResultAsync()
+        {
+            try
+            {
+                var resp = await updateBridge.CallCancelableAsync("consume-update-result", null, 5000, updateCts.Token);
+                if (resp != null && Equals(resp.ContainsKey("ok") ? resp["ok"] : false, true) && resp.ContainsKey("result") && resp["result"] != null)
+                {
+                    var resObj = resp["result"];
+                    if (!IsDisposed && !closing)
+                    {
+                        Action sendAction = delegate
+                        {
+                            if (!IsDisposed && !closing)
+                                webView.Send(new { type = "update-result", result = resObj });
+                        };
+                        if (InvokeRequired) BeginInvoke(sendAction);
+                        else sendAction();
+                    }
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private async Task CheckUpdateAsync(bool manual)
+        {
+            if (closing || updatePreparing || updateHandoff) return;
+            if (!await updateGate.WaitAsync(0))
+            {
+                return;
+            }
+            try
+            {
+                if (manual)
+                {
+                    SendUpdateStatus("checking", true, updateCandidate, null);
+                }
+                var resp = await updateBridge.CallCancelableAsync(
+                    "check-update",
+                    new Dictionary<string, object> { { "manual", manual } },
+                    10000,
+                    updateCts.Token);
+
+                var upd = resp != null && resp.ContainsKey("update") ? resp["update"] as Dictionary<string, object> : null;
+                if (upd == null)
+                {
+                    if (manual) SendUpdateStatus("error", true, updateCandidate, "network_unavailable");
+                    return;
+                }
+
+                string st = Convert.ToString(upd.ContainsKey("status") ? upd["status"] : "error");
+                if (st == "update_available")
+                {
+                    updateCandidate = upd;
+                    SendUpdateStatus("update_available", manual, upd, null);
+                }
+                else if (st == "up_to_date")
+                {
+                    updateCandidate = null;
+                    SendUpdateStatus("up_to_date", manual, upd, null);
+                }
+                else
+                {
+                    string errCode = Convert.ToString(upd.ContainsKey("error_code") ? upd["error_code"] : "network_unavailable");
+                    if (manual)
+                    {
+                        SendUpdateStatus("error", true, updateCandidate, errCode);
+                    }
+                    else if (updateCandidate != null)
+                    {
+                        SendUpdateStatus("update_available", false, updateCandidate, null);
+                    }
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception)
+            {
+                if (manual) SendUpdateStatus("error", true, updateCandidate, "network_unavailable");
+            }
+            finally
+            {
+                updateGate.Release();
+            }
+        }
+
+        private async Task ApplyUpdateAsync()
+        {
+            if (closing || updateHandoff) return;
+            if (!await updateGate.WaitAsync(0))
+            {
+                return;
+            }
+
+            bool uiLocked = false;
+            try
+            {
+                if (updateCandidate == null)
+                {
+                    SendUpdateStatus("error", true, null, "no_candidate");
+                    return;
+                }
+                if (launchCoordinator.IsRunning)
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "game_running");
+                    webView.Send(new { type = "toast", error = true, message = L("请先退出游戏再更新", "Close the game before updating") });
+                    return;
+                }
+                if (!UpdateHost.IsPortableInstall(appRoot))
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "dev_workspace");
+                    webView.Send(new { type = "toast", error = true, message = L("开发目录仅支持检查更新，请使用发布包安装目录测试自动更新", "Development builds support update checks only") });
+                    return;
+                }
+                if (!UpdateHost.IsWritableInstall(appRoot))
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "read_only");
+                    webView.Send(new { type = "toast", error = true, message = L("当前安装目录不可写，请将管理器移至可写目录", "Installation directory is read-only") });
+                    return;
+                }
+
+                string embeddedVer = UpdateHost.GetEmbeddedVersion();
+                string backendVer = latestState != null && latestState.ContainsKey("app_version") ? Convert.ToString(latestState["app_version"]) : "";
+                if (!string.IsNullOrEmpty(embeddedVer) && !string.IsNullOrEmpty(backendVer) && embeddedVer != backendVer)
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "version_mismatch");
+                    webView.Send(new { type = "toast", error = true, message = L("宿主与后台版本不一致，请下载完整包覆盖更新", "Host and backend version mismatch; download full package") });
+                    return;
+                }
+
+                await uiActionGate.WaitAsync(updateCts.Token);
+                uiLocked = true;
+
+                if (launchCoordinator.IsRunning)
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "game_running");
+                    return;
+                }
+
+                updatePreparing = true;
+                SendUpdateStatus("preparing", true, updateCandidate, null);
+
+                string targetVer = Convert.ToString(updateCandidate["latest_version"]);
+                string manifestSha = Convert.ToString(updateCandidate["manifest_sha256"]);
+
+                var prepResp = await updateBridge.CallCancelableAsync(
+                    "prepare-update",
+                    new Dictionary<string, object>
+                    {
+                        { "expected_version", targetVer },
+                        { "expected_manifest_sha256", manifestSha }
+                    },
+                    150000,
+                    updateCts.Token);
+
+                if (prepResp == null || !Equals(prepResp.ContainsKey("ok") ? prepResp["ok"] : false, true))
+                {
+                    string errCode = prepResp != null && prepResp.ContainsKey("error_code") ? Convert.ToString(prepResp["error_code"]) : "prepare_failed";
+                    SendUpdateStatus("error", true, updateCandidate, errCode);
+                    return;
+                }
+
+                var stage = prepResp.ContainsKey("stage") ? prepResp["stage"] as Dictionary<string, object> : null;
+                if (stage == null)
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "prepare_failed");
+                    return;
+                }
+
+                string txId = Convert.ToString(stage["transaction_id"]);
+                string stageVer = Convert.ToString(stage["to_version"]);
+                string stageSha = Convert.ToString(stage["stage_manifest_sha256"]);
+                if (string.IsNullOrEmpty(txId) || stageVer != targetVer || string.IsNullOrEmpty(stageSha))
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "invalid_patch");
+                    return;
+                }
+
+                if (closing || launchCoordinator.IsRunning)
+                {
+                    SendUpdateStatus("error", true, updateCandidate, "game_running");
+                    return;
+                }
+
+                using (var handoff = await updateHost.StartApplyAsync(txId, stageVer, stageSha, updateCts.Token))
+                {
+                    updateHandoff = true;
+                    SendUpdateStatus("restarting", true, updateCandidate, null);
+                    handoff.SendGo();
+                }
+
+                Action closeAction = delegate
+                {
+                    if (!IsDisposed) Close();
+                };
+                if (InvokeRequired) BeginInvoke(closeAction);
+                else closeAction();
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception)
+            {
+                updateHandoff = false;
+                SendUpdateStatus("error", true, updateCandidate, "apply_failed");
+            }
+            finally
+            {
+                updatePreparing = false;
+                if (uiLocked) uiActionGate.Release();
+                updateGate.Release();
+            }
+        }
+
+        private void OpenUpdateLink(string target)
+        {
+            var cfg = UpdateHost.LoadEmbeddedVersionConfig();
+            string url = null;
+            if (target == "nexus" && cfg.ContainsKey("nexus_url"))
+                url = Convert.ToString(cfg["nexus_url"]);
+            else if (target == "github" && cfg.ContainsKey("github_releases_url"))
+                url = Convert.ToString(cfg["github_releases_url"]);
+
+            if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return;
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                webView.Send(new { type = "toast", error = true, message = ex.Message });
+            }
         }
     }
 }

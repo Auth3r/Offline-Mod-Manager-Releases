@@ -239,8 +239,13 @@
 
     </div>
 
-    <footer class="rail-foot" data-i18n="rail.footer">
-      Offline MOD Manager · 狗屁王
+    <footer class="rail-foot">
+      <button type="button" id="update-pill" class="update-pill" hidden>
+        <span class="dot ok"></span>
+        <span id="update-pill-text"></span>
+      </button>
+      <span data-i18n="rail.footer">Offline MOD Manager · 狗屁王</span>
+      <span id="rail-version" class="mono app-version"></span>
     </footer>
 
   </aside>
@@ -996,7 +1001,7 @@
             </div>
 
             <div>
-              <h3>Offline MOD Manager</h3>
+              <h3>Offline MOD Manager <span class="mono app-version" id="about-version"></span></h3>
               <p class="dim" data-i18n="about.author">狗屁王</p>
             </div>
 
@@ -1017,6 +1022,55 @@
           <div class="adapter-list" id="adapter-list"></div>
 
         </div>
+
+        <section
+          id="update-card"
+          class="card settings-card update-card"
+          aria-labelledby="update-title"
+        >
+          <div class="card-head">
+            <span class="icon">
+              <svg><use href="#i-upload"/></svg>
+            </span>
+            <h3 id="update-title" data-i18n="update.title">软件更新</h3>
+            <span class="spacer"></span>
+            <span id="update-status" role="status" aria-live="polite"></span>
+          </div>
+
+          <div class="update-versions">
+            <span data-i18n="update.current">当前版本</span>
+            <strong id="update-current" class="mono">—</strong>
+            <span data-i18n="update.latest">最新版本</span>
+            <strong id="update-latest" class="mono">—</strong>
+            <span id="update-size" class="dim"></span>
+          </div>
+
+          <div id="update-changelog" hidden>
+            <h4 class="update-notes-label" data-i18n="update.notes">更新内容</h4>
+            <div id="update-notes"></div>
+          </div>
+
+          <div class="update-actions">
+            <button
+              type="button"
+              id="btn-check-update"
+              class="btn ghost"
+              data-i18n="update.check"
+            >检查更新</button>
+            <button
+              type="button"
+              id="btn-apply-update"
+              class="btn primary"
+              data-i18n="update.apply"
+              hidden
+            >一键更新并重启</button>
+          </div>
+
+          <div class="update-links">
+            <button type="button" class="btn ghost sm" id="btn-update-nexus">Nexus Mods ↗</button>
+            <button type="button" class="btn ghost sm" id="btn-update-github">GitHub Releases ↗</button>
+          </div>
+        </section>
 
       </section>
 

@@ -152,6 +152,29 @@
       'cfg.unconfigured': '未配置',
       'about.author': '狗屁王',
       'about.adaptersTitle': '游戏适配器',
+      'update.title': '软件更新',
+      'update.current': '当前版本',
+      'update.latest': '最新版本',
+      'update.notes': '更新内容',
+      'update.check': '检查更新',
+      'update.apply': '一键更新并重启',
+      'update.idle': '尚未检查',
+      'update.checking': '正在检查更新…',
+      'update.currentStatus': '已是最新版本',
+      'update.available': '发现新版本 v{version}',
+      'update.preparing': '正在下载并验证更新…',
+      'update.restarting': '正在重启管理器…',
+      'update.offline': '暂时无法检查更新',
+      'update.gameRunning': '请先退出游戏再更新',
+      'update.invalid': '更新包验证失败',
+      'update.changed': '发布版本已变化，请重新检查',
+      'update.failed': '更新失败，请稍后重试',
+      'update.success': '已成功更新至 v{version}！',
+      'update.rollback': '更新失败，已恢复原版本',
+      'update.recovery': '更新未完成，需要恢复',
+      'update.readOnly': '当前安装目录不可写',
+      'update.noSpace': '磁盘空间不足',
+      'update.dev': '开发目录仅支持检查更新',
       'drop.title': '释放以导入 MOD',
       'drop.desc': '支持 ZIP、RAR、7Z、文件夹及完整三件套文件',
       'import.title': '确认导入 MOD',
@@ -308,6 +331,29 @@
       'cfg.unconfigured': 'Not configured',
       'about.author': 'Auth3r',
       'about.adaptersTitle': 'Game Adapters',
+      'update.title': 'Updates',
+      'update.current': 'Current version',
+      'update.latest': 'Latest version',
+      'update.notes': "What's new",
+      'update.check': 'Check for Updates',
+      'update.apply': 'Update & Restart',
+      'update.idle': 'Not checked yet',
+      'update.checking': 'Checking for updates…',
+      'update.currentStatus': "You're up to date",
+      'update.available': 'v{version} available',
+      'update.preparing': 'Downloading and verifying…',
+      'update.restarting': 'Restarting manager…',
+      'update.offline': 'Unable to check for updates',
+      'update.gameRunning': 'Close the game before updating',
+      'update.invalid': 'Update verification failed',
+      'update.changed': 'Release changed. Check again.',
+      'update.failed': 'Update failed. Try again later.',
+      'update.success': 'Updated to v{version}!',
+      'update.rollback': 'Update failed. Previous version restored.',
+      'update.recovery': 'Update incomplete. Recovery required.',
+      'update.readOnly': 'Installation directory is read-only',
+      'update.noSpace': 'Insufficient disk space',
+      'update.dev': 'Development builds support update checks only',
       'drop.title': 'Drop to Import MOD',
       'drop.desc': 'Supports ZIP, RAR, 7Z archives, folders, and .pak/.utoc/.ucas triads',
       'import.title': 'Confirm MOD Import',
@@ -394,6 +440,14 @@
     promptCallback: null,
     launchRunning: false,
     launchLastStatus: null,
+    update: {
+      status: 'idle',
+      candidate: null,
+      latestVersion: null,
+      errorCode: null,
+      manual: false,
+      busy: false,
+    },
   };
 
   function normalizeLang(lang) {
@@ -533,6 +587,7 @@
         renderLaunchStatus(state.launchLastStatus);
       }
     }
+    renderUpdateCard();
     refreshImportModalLanguage();
     if (persist) {
       post('set-ui-prefs', { language: next });
@@ -834,6 +889,7 @@
     const canLaunch = Boolean(game && game.supports_launch);
     $('btn-launch-game').hidden = !canLaunch || state.launchRunning;
     $('btn-stop-game').hidden = !canLaunch || !state.launchRunning;
+    renderUpdateCard();
   }
 
   function renderLaunchStatus(status) {
@@ -2059,7 +2115,166 @@
     renderConflicts(data);
 
     renderInspector(data);
+
+    renderUpdateCard();
   }
+
+  function updateErrorText(code) {
+    if (code === 'game_running') return t('update.gameRunning');
+    if (code === 'release_changed') return t('update.changed');
+    if (code === 'invalid_patch' || code === 'invalid_signature' || code === 'hash_mismatch' || code === 'invalid_manifest') {
+      return t('update.invalid');
+    }
+    if (code === 'read_only') return t('update.readOnly');
+    if (code === 'insufficient_space') return t('update.noSpace');
+    if (code === 'dev_workspace') return t('update.dev');
+    if (code === 'network_unavailable' || code === 'network_timeout' || code === 'http_status') {
+      return t('update.offline');
+    }
+    return t('update.failed');
+  }
+
+  function renderUpdateCard() {
+    const version = state.data && state.data.app_version ? String(state.data.app_version) : '';
+    const display = version ? `v${version}` : '—';
+    const railVer = $('rail-version');
+    const aboutVer = $('about-version');
+    const curVer = $('update-current');
+    if (railVer) railVer.textContent = display;
+    if (aboutVer) aboutVer.textContent = display;
+    if (curVer) curVer.textContent = display;
+
+    const u = state.update;
+    const cand = u.candidate;
+    const pill = $('update-pill');
+    const pillText = $('update-pill-text');
+    const statusEl = $('update-status');
+    const latestEl = $('update-latest');
+    const sizeEl = $('update-size');
+    const changelogEl = $('update-changelog');
+    const notesEl = $('update-notes');
+    const btnCheck = $('btn-check-update');
+    const btnApply = $('btn-apply-update');
+    if (!statusEl || !btnCheck || !btnApply) return;
+
+    const hasCand = Boolean(cand && cand.latest_version);
+    if (pill && pillText) {
+      pill.hidden = !hasCand;
+      if (hasCand) {
+        pillText.textContent = t('update.available', { version: cand.latest_version });
+      }
+    }
+
+    if (latestEl) {
+      if (hasCand) {
+        latestEl.textContent = `v${cand.latest_version}`;
+      } else if (u.latestVersion) {
+        latestEl.textContent = `v${u.latestVersion}`;
+      } else {
+        latestEl.textContent = u.status === 'up_to_date' ? display : '—';
+      }
+    }
+
+    if (sizeEl) {
+      sizeEl.textContent = hasCand && cand.patch_bytes ? formatBytes(Number(cand.patch_bytes)) : '';
+    }
+
+    if (changelogEl && notesEl) {
+      const notes = hasCand
+        ? String((state.language === 'en' ? cand.notes_en : cand.notes_zh) || '')
+        : '';
+      changelogEl.hidden = !notes;
+      notesEl.textContent = notes;
+    }
+
+    statusEl.dataset.state = u.status;
+    if (u.status === 'checking') {
+      statusEl.textContent = t('update.checking');
+    } else if (u.status === 'up_to_date') {
+      statusEl.textContent = t('update.currentStatus');
+    } else if (u.status === 'update_available' && hasCand) {
+      statusEl.textContent = t('update.available', { version: cand.latest_version });
+    } else if (u.status === 'preparing') {
+      statusEl.textContent = t('update.preparing');
+    } else if (u.status === 'restarting') {
+      statusEl.textContent = t('update.restarting');
+    } else if (u.status === 'error') {
+      statusEl.textContent = updateErrorText(u.errorCode);
+    } else {
+      statusEl.textContent = t('update.idle');
+    }
+
+    const busy = u.status === 'checking' || u.status === 'preparing' || u.status === 'restarting';
+    btnCheck.disabled = busy;
+    btnApply.hidden = !hasCand;
+    btnApply.disabled = busy || state.launchRunning;
+    btnApply.title = state.launchRunning ? t('update.gameRunning') : '';
+  }
+
+  function handleUpdateStatus(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    const st = String(msg.status || 'idle');
+    state.update.status = st;
+    state.update.manual = Boolean(msg.manual);
+    state.update.errorCode = msg.error_code || null;
+    if (st === 'update_available' && msg.update) {
+      state.update.candidate = msg.update;
+      state.update.latestVersion = msg.update.latest_version || null;
+    } else if (st === 'up_to_date') {
+      state.update.candidate = null;
+      state.update.latestVersion = (msg.update && msg.update.latest_version) || (state.data && state.data.app_version) || null;
+      if (msg.manual) toast(t('update.currentStatus'), false);
+    } else if (st === 'error' && msg.manual) {
+      toast(updateErrorText(msg.error_code), true);
+    }
+    renderUpdateCard();
+  }
+
+  function handleUpdateResult(result) {
+    if (!result || typeof result !== 'object') return;
+    if (result.status === 'ok' && result.to_version) {
+      toast(t('update.success', { version: result.to_version }), false);
+    } else if (result.status === 'rolled_back') {
+      toast(t('update.rollback'), true);
+    } else if (result.recovery_required || result.status === 'failed') {
+      toast(t('update.recovery'), true);
+    }
+  }
+
+  function openUpdatesPage() {
+    switchPage('about');
+    const card = $('update-card');
+    if (card && typeof card.scrollIntoView === 'function') {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    const targetBtn = !$('btn-apply-update').hidden && !$('btn-apply-update').disabled
+      ? $('btn-apply-update')
+      : $('btn-check-update');
+    if (targetBtn) targetBtn.focus();
+  }
+
+  function requestUpdateCheck() {
+    if (state.update.status === 'checking' || state.update.status === 'preparing' || state.update.status === 'restarting') return;
+    state.update.status = 'checking';
+    state.update.manual = true;
+    state.update.errorCode = null;
+    renderUpdateCard();
+    post('check-update', { manual: true });
+  }
+
+  function requestUpdateApply() {
+    if (!state.update.candidate || state.launchRunning) {
+      if (state.launchRunning) toast(t('update.gameRunning'), true);
+      return;
+    }
+    post('apply-update', {});
+  }
+
+  $('btn-check-update').addEventListener('click', requestUpdateCheck);
+  $('btn-apply-update').addEventListener('click', requestUpdateApply);
+  $('update-pill').addEventListener('click', openUpdatesPage);
+  $('btn-update-nexus').addEventListener('click', () => post('open-update-link', { target: 'nexus' }));
+  $('btn-update-github').addEventListener('click', () => post('open-update-link', { target: 'github' }));
 
   // Bind UI events
   document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -2245,6 +2460,10 @@
         $('drop-overlay').hidden = !msg.active;
       } else if (msg.type === 'launch-status' && msg.status) {
         renderLaunchStatus(msg.status);
+      } else if (msg.type === 'update-status') {
+        handleUpdateStatus(msg);
+      } else if (msg.type === 'update-result' && msg.result) {
+        handleUpdateResult(msg.result);
       } else if (msg.type === 'toast') {
         toast(msg.message || '', !!msg.error);
       }

@@ -1,0 +1,24 @@
+{
+  "schema": "omm.version.v1",
+  "version": "1.1.0",
+  "manifest_urls": [
+    "https://echoworks.fun/resources/tfd-mod-manager/update-manifest.json",
+    "https://github.com/Auth3r/Offline-Mod-Manager-Releases/releases/latest/download/update-manifest.json"
+  ],
+  "allowed_download_hosts": [
+    "echoworks.fun",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "raw.githubusercontent.com"
+  ],
+  "nexus_url": "https://www.nexusmods.com/thefirstdescendant/mods/10",
+  "github_releases_url": "https://github.com/Auth3r/Offline-Mod-Manager-Releases/releases",
+  "author": {
+    "zh-CN": "狗屁王",
+    "en": "Auth3r"
+  },
+  "signing_keys": {
+    "omm-release-2026": "BsCvxqa5yFpijy81IJTp1vFwf8K8zAeXlrHiGFon8gg="
+  }
+}

@@ -5,6 +5,7 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <Framework>$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319</Framework>
     <Out>$(Root)\bin</Out>
+    <Obj>$(Root)\obj</Obj>
   </PropertyGroup>
   <ItemGroup>
     <AppSources Include="src\*.cs" />
@@ -16,10 +17,20 @@
     <WebViewAssets Include="$(Root)\vendor\webview2\Microsoft.Web.WebView2.Core.dll;$(Root)\vendor\webview2\Microsoft.Web.WebView2.WinForms.dll;$(Root)\vendor\webview2\WebView2Loader.dll">
       <LogicalName>OMM.WebView2.%(Filename)%(Extension)</LogicalName>
     </WebViewAssets>
+    <UpdateAssets Include="$(Root)\backend\apply_update.py">
+      <LogicalName>OMM.Update.apply_update.py</LogicalName>
+    </UpdateAssets>
+    <UpdateAssets Include="$(Root)\backend\core\version.json">
+      <LogicalName>OMM.Update.version.json</LogicalName>
+    </UpdateAssets>
   </ItemGroup>
-  <Target Name="Build">
+  <Target Name="EmitVersion">
+    <MakeDir Directories="$(Obj)" />
+    <Exec Command="python -B -X utf8 &quot;$(Root)\tools\build_release.py&quot; --emit-version" />
+  </Target>
+  <Target Name="Build" DependsOnTargets="EmitVersion">
     <MakeDir Directories="$(Out)" />
-    <Csc ToolPath="$(Framework)" ToolExe="csc.exe" Sources="@(AppSources)" References="@(References)" Resources="@(UiAssets);@(WebViewAssets)" OutputAssembly="$(Out)\ModManager.exe" TargetType="WinExe" Platform="x64" Optimize="true" TreatWarningsAsErrors="true" CodePage="65001" Win32Manifest="src\app.manifest" Win32Icon="ui\assets\app.ico" />
+    <Csc ToolPath="$(Framework)" ToolExe="csc.exe" Sources="@(AppSources);$(Obj)\GeneratedVersion.cs" References="@(References)" Resources="@(UiAssets);@(WebViewAssets);@(UpdateAssets)" OutputAssembly="$(Out)\ModManager.exe" TargetType="WinExe" Platform="x64" Optimize="true" TreatWarningsAsErrors="true" CodePage="65001" Win32Manifest="$(Obj)\app.manifest" Win32Icon="ui\assets\app.ico" />
     <Copy SourceFiles="src\ModManager.exe.config" DestinationFolder="$(Out)" />
   </Target>
   <Target Name="Test" DependsOnTargets="Build">

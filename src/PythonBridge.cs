@@ -24,12 +24,19 @@ namespace OfflineModManager
         }
 
         internal PythonBridge(string appRoot)
+            : this(appRoot, ResolvePython(Path.GetFullPath(appRoot)))
+        {
+        }
+
+        internal PythonBridge(string appRoot, string resolvedPythonExecutable)
         {
             this.appRoot = Path.GetFullPath(appRoot);
             this.serviceScript = Path.Combine(this.appRoot, "backend", "manager_service.py");
             if (!File.Exists(this.serviceScript))
                 throw new FileNotFoundException("找不到后台服务脚本: " + this.serviceScript);
-            this.pythonExe = ResolvePython(this.appRoot);
+            if (string.IsNullOrWhiteSpace(resolvedPythonExecutable) || !File.Exists(resolvedPythonExecutable))
+                throw new FileNotFoundException("找不到指定的 Python 运行时: " + resolvedPythonExecutable);
+            this.pythonExe = resolvedPythonExecutable;
         }
 
         private static bool VerifyPythonVersion(string exePath)
@@ -106,10 +113,19 @@ namespace OfflineModManager
 
         internal async Task<Dictionary<string, object>> CallAsync(string action, object payload, int timeoutMs = 60000)
         {
-            await callGate.WaitAsync().ConfigureAwait(false);
+            return await CallCancelableAsync(action, payload, timeoutMs, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        internal async Task<Dictionary<string, object>> CallCancelableAsync(
+            string action,
+            object payload,
+            int timeoutMs,
+            CancellationToken cancellationToken)
+        {
+            await callGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                return await Task.Run(() => CallSync(action, payload, timeoutMs)).ConfigureAwait(false);
+                return await Task.Run(() => CallSync(action, payload, timeoutMs, cancellationToken), cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -119,6 +135,16 @@ namespace OfflineModManager
 
         internal Dictionary<string, object> CallSync(string action, object payload, int timeoutMs = 60000)
         {
+            return CallSync(action, payload, timeoutMs, CancellationToken.None);
+        }
+
+        internal Dictionary<string, object> CallSync(
+            string action,
+            object payload,
+            int timeoutMs,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             string reqJson = json.Serialize(new Dictionary<string, object>
             {
                 { "app_root", appRoot },
@@ -145,35 +171,43 @@ namespace OfflineModManager
             using (var proc = Process.Start(psi))
             {
                 if (proc == null) throw new InvalidOperationException("无法启动 Python 后台进程");
-                using (var writer = new StreamWriter(proc.StandardInput.BaseStream, new UTF8Encoding(false)))
+                using (cancellationToken.Register(delegate
                 {
-                    writer.Write(reqJson);
-                }
-
-                Task<string> stdoutTask = proc.StandardOutput.ReadToEndAsync();
-                Task<string> stderrTask = proc.StandardError.ReadToEndAsync();
-
-                if (!proc.WaitForExit(timeoutMs))
+                    try { if (!proc.HasExited) proc.Kill(); } catch { }
+                }))
                 {
-                    try { proc.Kill(); } catch { }
-                    throw new TimeoutException("后台服务响应超时（" + timeoutMs + "ms）");
+                    using (var writer = new StreamWriter(proc.StandardInput.BaseStream, new UTF8Encoding(false)))
+                    {
+                        writer.Write(reqJson);
+                    }
+
+                    Task<string> stdoutTask = proc.StandardOutput.ReadToEndAsync();
+                    Task<string> stderrTask = proc.StandardError.ReadToEndAsync();
+
+                    if (!proc.WaitForExit(timeoutMs))
+                    {
+                        try { proc.Kill(); } catch { }
+                        cancellationToken.ThrowIfCancellationRequested();
+                        throw new TimeoutException("后台服务响应超时（" + timeoutMs + "ms）");
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    Task.WaitAll(stdoutTask, stderrTask);
+                    string stdout = stdoutTask.Result;
+                    string stderr = stderrTask.Result;
+
+                    if (proc.ExitCode != 0 && string.IsNullOrWhiteSpace(stdout))
+                        throw new InvalidOperationException("后台退出码 " + proc.ExitCode + ": " + stderr);
+                    if (string.IsNullOrWhiteSpace(stdout))
+                        throw new InvalidOperationException("后台无输出: " + stderr);
+
+                    var resp = json.Deserialize<Dictionary<string, object>>(stdout);
+                    if (resp == null)
+                        throw new InvalidOperationException("后台响应无法解析");
+                    if (proc.ExitCode != 0 && !resp.ContainsKey("error"))
+                        throw new InvalidOperationException("后台退出码 " + proc.ExitCode);
+                    return resp;
                 }
-
-                Task.WaitAll(stdoutTask, stderrTask);
-                string stdout = stdoutTask.Result;
-                string stderr = stderrTask.Result;
-
-                if (proc.ExitCode != 0 && string.IsNullOrWhiteSpace(stdout))
-                    throw new InvalidOperationException("后台退出码 " + proc.ExitCode + ": " + stderr);
-                if (string.IsNullOrWhiteSpace(stdout))
-                    throw new InvalidOperationException("后台无输出: " + stderr);
-
-                var resp = json.Deserialize<Dictionary<string, object>>(stdout);
-                if (resp == null)
-                    throw new InvalidOperationException("后台响应无法解析");
-                if (proc.ExitCode != 0 && !resp.ContainsKey("error"))
-                    throw new InvalidOperationException("后台退出码 " + proc.ExitCode);
-                return resp;
             }
         }
     }
