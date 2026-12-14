@@ -349,7 +349,12 @@
 
   if (modMountConfig.mode === 'apply') {
     const gate = fnByName.get('TocSignatureGate');
-    const unsignedFlag = ptr(profile.offsets.toc_unsigned_flags);
+    const safe = [0, 1, 8, 9];
+    const {toc_unsigned_flags: legacy, toc_unsigned_flags_allowed: list} = profile.offsets;
+    // v1.0.0 cached sessions contain only the scalar 9.
+    const allowed = list === undefined && legacy === 9
+      ? safe
+      : safe.filter(f => Array.isArray(list) && list.includes(f));
     Interceptor.attach(base.add(gate.rva), function () {
       try {
         const frames = tocFrames.get(this.threadId);
@@ -359,9 +364,20 @@
           !frame.matchMod ||
           !this.context.r12.equals(frame.status) ||
           !this.context.r15.equals(frame.resource) ||
-          !this.context.r14.equals(unsignedFlag) ||
           this.context.sp.compare(frame.sp) >= 0
         ) {
+          return;
+        }
+        const raw = this.context.r14;
+        const flags = raw.toInt32() & 0xff;
+        if (!allowed.includes(flags) || !raw.equals(ptr(flags))) {
+          event({
+            stage: 'exact_custom_toc_unsigned_flags_rejected',
+            mod_id: frame.matchMod.id,
+            flags,
+            r14: raw.toString(),
+            allowed_flags: allowed,
+          });
           return;
         }
         const prev = this.context.rax.toInt32() & 255;
@@ -369,7 +385,7 @@
         event({
           stage: 'exact_custom_toc_unsigned_policy_result',
           mod_id: frame.matchMod.id,
-          flags: profile.offsets.toc_unsigned_flags,
+          flags,
           previous_policy_result: prev,
           adjusted_policy_result: 0,
           original_resource_policy_unchanged: true,

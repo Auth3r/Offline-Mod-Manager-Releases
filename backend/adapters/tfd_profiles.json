@@ -14,7 +14,8 @@
         "pak_file_filename_len": 32,
         "pak_file_signed": 528,
         "pak_file_valid": 529,
-        "toc_unsigned_flags": 9
+        "toc_unsigned_flags": 9,
+        "toc_unsigned_flags_allowed": [0, 1, 8, 9]
       },
       "functions": [
         {
@@ -86,7 +87,8 @@
         "pak_file_filename_len": 32,
         "pak_file_signed": 528,
         "pak_file_valid": 529,
-        "toc_unsigned_flags": 9
+        "toc_unsigned_flags": 9,
+        "toc_unsigned_flags_allowed": [0, 1, 8, 9]
       },
       "functions": [
         {

@@ -210,6 +210,75 @@ class OfflineModManagerTests(unittest.TestCase):
         )
         self.assertNotEqual(p2.returncode, 0)
 
+    def test_tfd_unsigned_toc_flags(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js required for observer regression")
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert/strict');
+const src = fs.readFileSync('tfd_mount_observer.js', 'utf8');
+const {profiles} = JSON.parse(fs.readFileSync('tfd_profiles.json', 'utf8'));
+const ok = [0, 1, 8, 9];
+const ptr = x => ({
+  v: BigInt(x), equals(y) { return this.v === y.v; },
+  and(y) { return ptr(this.v & y.v); },
+  toInt32() { return Number(BigInt.asIntN(32, this.v)); },
+  toString() { return '0x' + this.v.toString(16); }
+});
+function load(p, mode = 'apply', verified = true) {
+  const hooks = {}, events = [], path = 'X:/M1-Windows_2_P.utoc';
+  const mods = [{id: 'm', utoc_path: path, sha256_verified: verified}];
+  const base = {add(rva) {
+    const f = p.functions.find(x => x.rva === rva) || p.loc_fallback_mounted_check;
+    return {name: f.name, readByteArray: () => Buffer.from(f.bytes, 'hex')};
+  }};
+  vm.runInNewContext(src, {
+    modMountConfig: {mode, mods, client_profile: p}, ptr, send: e => events.push(e),
+    Process: {mainModule: {base}}, Module: {getGlobalExportByName: () => ({name:'file'})},
+    Interceptor: {attach(a, cb) { hooks[a.name] = cb; }, flush() {}}
+  });
+  if (mode === 'observe') return assert.equal(hooks.TocSignatureGate, undefined);
+  const name = {isNull: () => false, add: i => ({readU16: () => path.charCodeAt(i/2) || 0})};
+  hooks.TocRead.onEnter.call({threadId: 1, context: {sp: 20}}, [ptr(1), name, 0, ptr(2)]);
+  return (n, allow, extra = {}) => {
+    events.length = 0;
+    const context = {sp: {compare: x => 10-x}, r12: ptr(1), r15: ptr(2),
+                     r14: ptr(n), rax: ptr(0x123401), ...extra};
+    hooks.TocSignatureGate.call({threadId: 1, context});
+    assert.equal(context.rax.v, allow ? 0x123400n : 0x123401n, String(n));
+    if (allow === null) return assert.equal(events.length, 0);
+    assert.equal(events.length, 1);
+    const e = events[0];
+    assert.equal(e.stage, allow ? 'exact_custom_toc_unsigned_policy_result'
+                                : 'exact_custom_toc_unsigned_flags_rejected');
+    assert.equal(e.mod_id, 'm');
+    assert.equal(e.flags, Number(BigInt(n) & 255n));
+    if (!allow) assert.equal(e.r14, ptr(n).toString());
+  };
+}
+assert.deepEqual(profiles.map(p => p.revision).sort(), ['773919', '782063']);
+for (const p of profiles) {
+  const check = load(p);
+  check(8, true);
+  assert.equal(p.offsets.toc_unsigned_flags, 9);
+  assert.deepEqual(p.offsets.toc_unsigned_flags_allowed, ok);
+  for (let n = 0; n < 256; n++) check(n, ok.includes(n));
+  for (const n of [0x108, 0x100000009n, 0x8000000000000008n]) check(n, false);
+  check(8, null, {r12: ptr(3)});
+  check(2, null, {r15: ptr(3)});
+  check(8, null, {sp: {compare: () => 0}});
+  load(p, 'observe');
+  load(p, 'apply', false)(8, null);
+  const withList = list => load({...p, offsets: {...p.offsets, toc_unsigned_flags_allowed: list}});
+  withList(undefined)(8, true);
+  withList([9])(8, false);
+  withList([2, 4])(2, false);
+  withList(null)(9, false);
+}
+"""
+        subprocess.run([node, "-e", script], cwd=BACKEND_ROOT / "adapters",
+                       check=True, timeout=20)
+
     def test_real_tfd_client_detection_if_present(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._create_isolated_root(tmp)
