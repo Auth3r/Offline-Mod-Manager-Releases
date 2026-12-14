@@ -32,6 +32,7 @@
       'rail.activeGame': '当前游戏',
       'rail.clientVerify': '客户端校验',
       'rail.stagedFiles': '已部署文件',
+      'rail.footer': 'Offline MOD Manager · 狗屁王',
       'nav.mods': 'MOD 序列',
       'nav.paths': '路径与配置',
       'nav.about': '适配器与关于',
@@ -187,6 +188,7 @@
       'rail.activeGame': 'Active Game',
       'rail.clientVerify': 'Client Check',
       'rail.stagedFiles': 'Staged Files',
+      'rail.footer': 'Offline MOD Manager · Auth3r',
       'nav.mods': 'MOD Order',
       'nav.paths': 'Paths & Config',
       'nav.about': 'Adapters & About',
@@ -304,7 +306,7 @@
       'cfg.zoomDesc': 'Adjust text, controls, and overall interface density.',
       'cfg.unselected': 'Not selected',
       'cfg.unconfigured': 'Not configured',
-      'about.author': 'Maintained by 狗屁王 (Goupiwang)',
+      'about.author': 'Auth3r',
       'about.adaptersTitle': 'Game Adapters',
       'drop.title': 'Drop to Import MOD',
       'drop.desc': 'Supports ZIP, RAR, 7Z archives, folders, and .pak/.utoc/.ucas triads',
@@ -358,10 +360,27 @@
 
   const MESSAGE_MAP_EN = {
     '未配置游戏主程序': 'Game executable not configured',
+    '未选择游戏主程序': 'Game executable not selected',
+    '未选择 M1-Win64-Shipping.exe': 'M1-Win64-Shipping.exe not selected',
+    '请选择 M1\\Binaries\\Win64\\M1-Win64-Shipping.exe': 'Please select M1\\Binaries\\Win64\\M1-Win64-Shipping.exe',
+    '未配置游戏路径（已预留独立路径配置）': 'Game path not configured (adapter reserved)',
     '路径就绪': 'Path ready',
     '操作失败': 'Operation failed',
     '启动失败': 'Launch failed',
   };
+
+  const MESSAGE_PATTERNS_EN = [
+    [/^找不到客户端程序:\s*(.+)$/, 'Client executable not found: $1'],
+    [/^找不到目标程序:\s*(.+)$/, 'Target executable not found: $1'],
+    [/^未登记的客户端指纹:\s*(.+)$/, 'Unregistered client hash: $1'],
+    [/^(.+?)\s*未映射到 PE 节$/, '$1 is not mapped to a PE section'],
+    [/^(.+?)\s*字节签名不匹配$/, '$1 byte signature mismatch'],
+    [/^已通过\s*(\S+)（Build\s*([^）]*)）(\d+\/\d+)\s*Hook\s*校验$/, '$1 (Build $2) · $3 Hooks verified'],
+    [/^已就绪（([^，]+)，通用目录挂载模式）$/, 'Ready ($1, generic directory mount)'],
+    [/^与 (.+?) 的 pak_stem \((.+?)\) 重名撞车$/, 'Duplicate pak_stem ($2) conflicts with $1'],
+    [/^仅声明适配 (.+?)，与当前客户端 (.+?) 不匹配$/, 'Targets build $1, incompatible with active client $2'],
+    [/^同槽位 \((.+?)\) 存在多个启用 MOD，按当前拖拽顺序由「(.+?)」优先（(.+?)）$/, 'Multiple active MODs target ($1); "$2" takes priority ($3)'],
+  ];
 
   const state = {
     data: null,
@@ -422,6 +441,11 @@
     if (!raw || state.language !== 'en') return raw;
     if (Object.prototype.hasOwnProperty.call(MESSAGE_MAP_EN, raw)) {
       return MESSAGE_MAP_EN[raw];
+    }
+    for (const [pattern, replacement] of MESSAGE_PATTERNS_EN) {
+      if (pattern.test(raw)) {
+        return raw.replace(pattern, replacement);
+      }
     }
     return raw;
   }
@@ -526,7 +550,7 @@
   function toast(msg, isError = false) {
     const el = document.createElement('div');
     el.className = 'toast' + (isError ? ' err' : '');
-    el.textContent = msg;
+    el.textContent = localizeMessage(msg);
     $('toast-host').appendChild(el);
     setTimeout(() => el.remove(), 3400);
   }
@@ -1597,7 +1621,7 @@
       const item = document.createElement('li');
 
       item.className = 'conflict-item ' + level;
-      item.textContent = prefix + String(message);
+      item.textContent = prefix + localizeMessage(String(message));
 
       fragment.appendChild(item);
     }
