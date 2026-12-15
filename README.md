@@ -28,3 +28,26 @@
 # 运行 Python 后端单元测试
 python -B -X utf8 -m unittest discover -s tests -p "test_*.py" -v
 ```
+
+## Build from Source (English)
+
+Offline MOD Manager consists of a lightweight C# (.NET Framework 4.x + WebView2) desktop host (`ModManager.exe`) and a plain-text Python backend (`backend/`, `ui/`, `games/`). No obfuscators or executable packers (such as UPX) are used.
+
+### Requirements
+- Windows 10/11 (x64) with built-in `.NET Framework 4.x` (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe`)
+- Python 3.11+ (stdlib only for core tests; `cryptography` for Ed25519 manifest signing/verification)
+
+### Build & Test Steps
+```powershell
+# 1. Compile bin\ModManager.exe from ModManager.csproj
+.\build.cmd
+
+# 2. Run C# host smoke tests
+.\build.cmd /t:Test
+
+# 3. Run Python backend unit tests
+python -B -X utf8 -m unittest discover -s tests -p "test_*.py" -v
+```
+
+### Release Packaging
+The release archive (`Offline-Mod-Manager-v<version>-win-x64.zip`) bundles the compiled `ModManager.exe`, `ModManager.exe.config`, `backend/`, `ui/`, `games/`, and an official portable Python 3.14 runtime under `runtime/`. See `tools/build_release.py` for the full packaging and SHA-256 verification script.
